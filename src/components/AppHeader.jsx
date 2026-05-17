@@ -1,4 +1,5 @@
-import { Archive, Compass, Eye, EyeOff, Moon, Sun } from 'lucide-react';
+import { Archive, Eye, EyeOff, Moon, Sun } from 'lucide-react';
+import AppLogo from './AppLogo';
 import IconButton from './ui/IconButton';
 
 export default function AppHeader({
@@ -12,7 +13,7 @@ export default function AppHeader({
     <header className="sticky top-0 z-40 border-b border-glassBorder bg-bgDeep/90 backdrop-blur-xl safe-top">
       <section className="max-w-2xl mx-auto px-4 h-12 flex items-center justify-between gap-3">
         <section className="flex items-center gap-2 min-w-0">
-          <Compass className="text-accent shrink-0" size={20} strokeWidth={2.25} />
+          <AppLogo size="sm" />
           <h1 className="text-[17px] font-semibold text-textMain leading-none">Capital Compass</h1>
         </section>
 

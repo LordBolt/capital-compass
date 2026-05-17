@@ -1,5 +1,10 @@
 import { initializeApp } from 'firebase/app';
-import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore';
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore';
 import {
   getAuth,
   initializeAuth,
@@ -47,7 +52,19 @@ let provider = null;
 
 if (isFirebaseConfigured) {
   const firebaseApp = initializeApp(firebaseConfig);
-  db = getFirestore(firebaseApp);
+  try {
+    db = initializeFirestore(firebaseApp, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
+  } catch (err) {
+    if (err.code === 'failed-precondition') {
+      db = getFirestore(firebaseApp);
+    } else {
+      throw err;
+    }
+  }
   try {
     auth = initializeAuth(firebaseApp, {
       persistence: indexedDBLocalPersistence,
@@ -61,12 +78,6 @@ if (isFirebaseConfigured) {
     }
   }
   provider = new GoogleAuthProvider();
-
-  enableIndexedDbPersistence(db).catch((err) => {
-    if (err.code !== 'failed-precondition' && err.code !== 'unimplemented') {
-      console.warn('Firestore offline persistence unavailable:', err);
-    }
-  });
 }
 
 export { db, auth, provider };

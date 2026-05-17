@@ -116,9 +116,15 @@ Use your **Vercel URL** (not `localhost`) on each device. Same Google account = 
 | **Android** | Chrome → open your URL → menu → **Install app** or **Add to Home screen** |
 | **Windows / Mac** | Chrome or Edge → open your URL → install icon in the address bar |
 
-### Icons (optional later)
+### Icons
 
-Add PNGs under `public/` (`icon-192.png`, `icon-512.png`, Apple touch icon) and update `vite.config.js` manifest `icons`. SVG favicon works until then; home-screen icons may look generic.
+Source art lives in `assets/icons/`. Regenerate PWA sizes after changing them:
+
+```bash
+npm run icons
+```
+
+Commit the updated files under `public/` and `public/icons/`.
 
 ---
 

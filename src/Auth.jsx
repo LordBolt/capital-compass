@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Compass } from 'lucide-react';
 import {
   getRedirectResult,
   onAuthStateChanged,
@@ -93,9 +92,14 @@ export default function Auth() {
   return (
     <section className="min-h-screen bg-bgDeep flex flex-col items-center justify-center p-6">
       <article className="w-full max-w-sm surface-card p-8 flex flex-col items-center text-center">
-        <span className="w-14 h-14 rounded-2xl bg-fill flex items-center justify-center mb-5">
-          <Compass className="text-accent" size={28} strokeWidth={2} />
-        </span>
+        <img
+          src="/icons/splash-512.png"
+          alt=""
+          width={160}
+          height={160}
+          className="w-40 h-40 object-contain mb-5"
+          decoding="async"
+        />
 
         <h1 className="text-2xl font-bold text-textMain mb-2">Capital Compass</h1>
         <p className="text-textMuted text-[15px] leading-relaxed mb-8">

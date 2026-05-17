@@ -7,11 +7,38 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.js'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+
+          if (id.includes('@firebase/firestore') || id.includes('firebase/firestore')) {
+            return 'firebase-firestore';
+          }
+          if (
+            id.includes('@firebase/auth') ||
+            id.includes('firebase/auth') ||
+            id.includes('@firebase/app')
+          ) {
+            return 'firebase-core';
+          }
+          if (id.includes('firebase') || id.includes('@firebase')) {
+            return 'firebase-misc';
+          }
+          if (id.includes('react-dom') || id.includes('/react/')) {
+            return 'react';
+          }
+          return 'vendor';
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/**/*', 'favicon.ico'],
+      includeAssets: ['icons/**/*', 'favicon.ico', 'favicon.png'],
       manifest: {
         name: 'Capital Compass',
         short_name: 'Capital Compass',
@@ -35,7 +62,7 @@ export default defineConfig({
             purpose: 'any',
           },
           {
-            src: 'icons/icon-512.png',
+            src: 'icons/maskable-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
