@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { Download, Database, Bot, Upload, LogOut, Heart } from 'lucide-react';
 import { auth } from './firebase';
+import { MONTH_NAMES } from './constants';
 import { formatMonthKey, resolveMonthlyConfig } from './utils/monthKeys';
 import ModalShell from './components/ui/ModalShell';
 import ConfirmDialog from './components/ConfirmDialog';
@@ -125,26 +126,31 @@ export default function VaultModal({
 
   const openFilePicker = () => fileRef.current?.click();
 
+  const monthLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
+
   const exportActions = [
     {
       icon: Bot,
-      label: 'Export Current Month',
-      sub: 'This month’s transactions only — not budgets or income',
+      label: `Export ${monthLabel}`,
+      sub: 'Transactions plus that month’s income & budget settings',
       onClick: handleExportMonth,
-      accent: true,
     },
     {
       icon: Database,
       label: 'Full Database Backup',
-      sub: 'All years & configs',
+      sub: 'All months, transactions, and configs',
       onClick: handleExportAll,
-      accent: false,
     },
   ];
 
   return (
     <>
-      <ModalShell isOpen={isOpen} onClose={onClose} title="Data Vault" subtitle="Export & Backup">
+      <ModalShell
+        isOpen={isOpen}
+        onClose={onClose}
+        title="Data Vault"
+        subtitle={`Export & backup · viewing ${monthLabel}`}
+      >
         <section className="p-5 md:p-6 space-y-3">
           <input
             ref={fileRef}
@@ -166,24 +172,15 @@ export default function VaultModal({
             </article>
           )}
 
-          {exportActions.map(({ icon: Icon, label, sub, onClick, accent }) => (
+          {exportActions.map(({ icon: Icon, label, sub, onClick }) => (
             <button
               key={label}
               type="button"
               onClick={onClick}
-              className={`w-full flex items-center justify-between p-4 rounded-xl border transition-colors text-left ${
-                accent
-                  ? 'bg-cardBg border-accent/25 hover:border-accent/45'
-                  : 'bg-cardBg border-glassBorder hover:border-textMuted'
-              }`}
+              className="w-full flex items-center justify-between p-4 rounded-xl border transition-colors text-left bg-cardBg border-glassBorder hover:border-textMuted"
             >
               <section className="flex items-center gap-3">
-                <span
-                  className={`p-2 rounded-lg ${
-                    accent ? 'text-accent' : 'bg-fill text-textMuted'
-                  }`}
-                  style={accent ? { background: 'var(--color-accent-soft)' } : undefined}
-                >
+                <span className="p-2 rounded-lg bg-fill text-textMuted">
                   <Icon size={20} />
                 </span>
                 <section>
