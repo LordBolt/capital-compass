@@ -1,6 +1,12 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import {
+  getAuth,
+  initializeAuth,
+  indexedDBLocalPersistence,
+  browserPopupRedirectResolver,
+  GoogleAuthProvider,
+} from 'firebase/auth';
 
 function readFirebaseEnv() {
   const config = {
@@ -42,7 +48,18 @@ let provider = null;
 if (isFirebaseConfigured) {
   const firebaseApp = initializeApp(firebaseConfig);
   db = getFirestore(firebaseApp);
-  auth = getAuth(firebaseApp);
+  try {
+    auth = initializeAuth(firebaseApp, {
+      persistence: indexedDBLocalPersistence,
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+  } catch (err) {
+    if (err.code === 'auth/already-initialized') {
+      auth = getAuth(firebaseApp);
+    } else {
+      throw err;
+    }
+  }
   provider = new GoogleAuthProvider();
 
   enableIndexedDbPersistence(db).catch((err) => {

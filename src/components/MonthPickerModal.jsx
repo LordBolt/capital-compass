@@ -19,7 +19,7 @@ export default function MonthPickerModal({ isOpen, onClose, monthIndex, year, on
   };
 
   return (
-    <ModalShell isOpen={isOpen} onClose={onClose} title="Go to month" size="md">
+    <ModalShell isOpen={isOpen} onClose={onClose} title="Go to Month" size="md">
       <section className="p-5 md:p-6 space-y-5">
         <section className="flex items-center justify-between">
           <button

@@ -4,6 +4,7 @@ import { auth, isFirebaseConfigured } from './firebase';
 import { useVault } from './useVault';
 import { useMonthFinance } from './hooks/useMonthFinance';
 import { useTheme } from './hooks/useTheme';
+import { usePrivateMode } from './hooks/usePrivateMode';
 import { ToastProvider, useToast } from './context/ToastContext';
 import { fmt } from './utils';
 import { MONTH_NAMES, MONTH_NAMES_UPPER, DEFAULT_PAYMENT_METHOD } from './constants';
@@ -31,9 +32,9 @@ function MainApp() {
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const vault = useVault(user);
   const { toggleTheme, isDark } = useTheme();
+  const { isPrivate, togglePrivate } = usePrivateMode();
 
   const [activeView, setActiveView] = useState('home');
-  const [isPrivate, setIsPrivate] = useState(false);
   const [showVault, setShowVault] = useState(false);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -146,7 +147,7 @@ function MainApp() {
 
       <AppHeader
         isPrivate={isPrivate}
-        onTogglePrivate={() => setIsPrivate((p) => !p)}
+        onTogglePrivate={togglePrivate}
         isDark={isDark}
         onToggleTheme={toggleTheme}
         onOpenVault={() => setShowVault(true)}
@@ -244,7 +245,7 @@ function MainApp() {
         onConfirm={executeRollover}
         title="Move last month's balance?"
         message={`Add ${vault.currency}${fmt(finance.prevNetSavings)} from ${MONTH_NAMES[finance.prevMonth]} as income for ${MONTH_NAMES[selectedMonth]}.`}
-        confirmLabel="Move balance"
+        confirmLabel="Move Balance"
       />
     </section>
   );

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { signOut } from 'firebase/auth';
-import { Download, Database, Bot, Upload, LogOut } from 'lucide-react';
+import { Download, Database, Bot, Upload, LogOut, Heart } from 'lucide-react';
 import { auth } from './firebase';
 import { formatMonthKey, resolveMonthlyConfig } from './utils/monthKeys';
 import ModalShell from './components/ui/ModalShell';
@@ -128,15 +128,15 @@ export default function VaultModal({
   const exportActions = [
     {
       icon: Bot,
-      label: 'Export current month',
-      sub: 'For analysis or backup',
+      label: 'Export Current Month',
+      sub: 'This month’s transactions only — not budgets or income',
       onClick: handleExportMonth,
       accent: true,
     },
     {
       icon: Database,
-      label: 'Full database backup',
-      sub: 'All years and configs',
+      label: 'Full Database Backup',
+      sub: 'All years & configs',
       onClick: handleExportAll,
       accent: false,
     },
@@ -144,7 +144,7 @@ export default function VaultModal({
 
   return (
     <>
-      <ModalShell isOpen={isOpen} onClose={onClose} title="Data vault" subtitle="Export & backup">
+      <ModalShell isOpen={isOpen} onClose={onClose} title="Data Vault" subtitle="Export & Backup">
         <section className="p-5 md:p-6 space-y-3">
           <input
             ref={fileRef}
@@ -206,13 +206,13 @@ export default function VaultModal({
                 <Upload size={20} />
               </span>
               <section>
-                <p className="text-sm font-bold text-textMain">Import from JSON</p>
+                <p className="text-sm font-bold text-textMain">Import JSON</p>
                 <p className="text-[10px] font-medium text-textMuted">
-                  Merges data; matching IDs overwrite
+                  Merges data; matching IDs overwrite.
                 </p>
               </section>
             </section>
-            <Download size={16} className="text-textMuted" />
+            <Upload size={16} className="text-textMuted" />
           </button>
 
           <button
@@ -221,8 +221,20 @@ export default function VaultModal({
             className="w-full flex items-center justify-center gap-2 p-4 rounded-xl border border-danger/30 text-danger text-sm font-semibold hover:bg-danger/10 transition-colors mt-2"
           >
             <LogOut size={18} />
-            Sign out
+            Sign Out
           </button>
+
+          <p className="flex items-center justify-center gap-1.5 text-[11px] text-textSubtle pt-3">
+            <span>Made with</span>
+            <Heart
+              size={13}
+              strokeWidth={2}
+              fill="none"
+              className="text-danger shrink-0"
+              aria-hidden
+            />
+            <span>by Bolt</span>
+          </p>
         </section>
       </ModalShell>
 

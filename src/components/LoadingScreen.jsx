@@ -1,6 +1,6 @@
 import { Compass } from 'lucide-react';
 
-export default function LoadingScreen({ message = 'Syncing vault…' }) {
+export default function LoadingScreen({ message = 'Syncing Vault…' }) {
   return (
     <section className="min-h-screen bg-bgDeep flex flex-col items-center justify-center gap-4 p-6">
       <span

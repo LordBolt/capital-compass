@@ -57,7 +57,7 @@ export default function DashboardPanel({
         className="btn-primary w-full py-3.5 text-[15px] shadow-card"
       >
         <Plus size={20} strokeWidth={2.25} />
-        New entry
+        New Entry
       </button>
 
       {prevNetSavings > 0 && !hasRollover && (
@@ -72,7 +72,7 @@ export default function DashboardPanel({
             onClick={onRollover}
             className="shrink-0 px-4 py-2 rounded-lg btn-primary text-sm"
           >
-            Move here
+            Move Here
           </button>
         </article>
       )}
@@ -80,7 +80,7 @@ export default function DashboardPanel({
       {ccBalance > 0 && (
         <article className="surface-card p-4 flex items-center justify-between gap-3 w-full">
           <section>
-            <p className="text-xs text-textMuted mb-0.5">Card balance (all time)</p>
+            <p className="text-xs text-textMuted mb-0.5">Card Balance (All Time)</p>
             <p className="money-display text-xl font-semibold text-danger">
               {vault.currency}
               {mask(fmt(ccBalance))}
@@ -92,7 +92,7 @@ export default function DashboardPanel({
             className="px-4 py-2 rounded-lg text-sm font-semibold text-danger border border-danger/30"
             style={{ backgroundColor: 'var(--color-danger-bg)' }}
           >
-            Pay card
+            Pay Card
           </button>
         </article>
       )}
@@ -121,7 +121,7 @@ export default function DashboardPanel({
             type="button"
             onClick={onOpenConfig}
             className="p-2 rounded-lg text-textMuted active:bg-fill shrink-0"
-            aria-label="Edit budgets"
+            aria-label="Edit Budgets"
           >
             <Settings size={18} />
           </button>
@@ -176,7 +176,7 @@ export default function DashboardPanel({
                 onClick={onOpenConfig}
                 className="w-full py-3 rounded-lg text-sm text-accent font-medium active:bg-fill/40"
               >
-                Set income and limits
+                Set Income & Limits
               </button>
             )}
           </section>
@@ -190,7 +190,7 @@ export default function DashboardPanel({
       >
         {sortedExpenses.length > 0
           ? `See all ${sortedExpenses.length} transactions`
-          : 'Open ledger'}
+          : 'Open Ledger'}
       </button>
     </section>
   );

@@ -57,7 +57,7 @@ export default function LedgerPanel({
                               backgroundColor: `${badgeColor}1a`,
                             }}
                           >
-                            {isPayment ? 'Card payment' : item.category}
+                            {isPayment ? 'Card Payment' : item.category}
                           </span>
                           {item.method && (
                             <span className="text-xs text-textMuted">{item.method}</span>

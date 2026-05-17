@@ -26,7 +26,7 @@ export default class ErrorBoundary extends Component {
           <span className="w-14 h-14 rounded-2xl bg-fill flex items-center justify-center mb-5">
             <Compass className="text-accent" size={28} strokeWidth={2} />
           </span>
-          <h1 className="text-xl font-bold text-textMain mb-2">Something went wrong</h1>
+          <h1 className="text-xl font-bold text-textMain mb-2">Something Went Wrong</h1>
           <p className="text-textMuted text-sm max-w-xs mb-6">
             Reload the app. Your data in Firebase is unchanged.
           </p>

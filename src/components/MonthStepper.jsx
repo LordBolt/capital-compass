@@ -23,7 +23,7 @@ export default function MonthStepper({
             type="button"
             onClick={onPrev}
             className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full text-textMuted active:bg-fill"
-            aria-label="Previous month"
+            aria-label="Previous Month"
           >
             <ChevronLeft size={22} />
           </button>
@@ -33,7 +33,7 @@ export default function MonthStepper({
               type="button"
               onClick={() => setPickerOpen(true)}
               className="px-3 py-0.5 text-center rounded-lg active:bg-fill/50 transition-colors"
-              aria-label="Choose month and year"
+              aria-label="Choose Month and Year"
             >
               <p className="text-lg font-semibold text-textMain leading-tight">
                 {MONTH_NAMES[monthIndex]}
@@ -55,7 +55,7 @@ export default function MonthStepper({
             type="button"
             onClick={onNext}
             className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full text-textMuted active:bg-fill"
-            aria-label="Next month"
+            aria-label="Next Month"
           >
             <ChevronRight size={22} />
           </button>

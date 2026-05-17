@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Compass } from 'lucide-react';
 import {
   getRedirectResult,
+  onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
 } from 'firebase/auth';
@@ -17,9 +18,26 @@ function isStandalonePwa() {
 export default function Auth() {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState(null);
+  const showPwaHint = isStandalonePwa();
 
   useEffect(() => {
-    if (!auth) return;
+    if (!auth) {
+      setBusy(false);
+      return;
+    }
+
+    let settled = false;
+    const finish = () => {
+      if (!settled) {
+        settled = true;
+        setBusy(false);
+      }
+    };
+
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (user) finish();
+    });
+
     getRedirectResult(auth)
       .catch((err) => {
         if (err.code !== 'auth/popup-closed-by-user') {
@@ -27,7 +45,18 @@ export default function Auth() {
           setError('Sign-in failed. Please try again');
         }
       })
-      .finally(() => setBusy(false));
+      .finally(() => {
+        if (auth.currentUser) {
+          finish();
+        } else {
+          window.setTimeout(finish, 400);
+        }
+      });
+
+    return () => {
+      settled = true;
+      unsub();
+    };
   }, []);
 
   const handleLogin = async () => {
@@ -38,19 +67,25 @@ export default function Auth() {
     setError(null);
     setBusy(true);
     try {
-      if (isStandalonePwa() || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-        await signInWithRedirect(auth, provider);
-      } else {
-        await signInWithPopup(auth, provider);
-      }
-    } catch (err) {
-      console.error(err);
-      if (err.code === 'auth/popup-blocked') {
+      if (isStandalonePwa()) {
         await signInWithRedirect(auth, provider);
         return;
       }
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (popupErr) {
+        if (
+          popupErr.code === 'auth/popup-blocked' ||
+          popupErr.code === 'auth/cancelled-popup-request'
+        ) {
+          await signInWithRedirect(auth, provider);
+          return;
+        }
+        throw popupErr;
+      }
+    } catch (err) {
+      console.error(err);
       setError('Could not sign in. Check your connection and try again');
-    } finally {
       setBusy(false);
     }
   };
@@ -62,10 +97,17 @@ export default function Auth() {
           <Compass className="text-accent" size={28} strokeWidth={2} />
         </span>
 
-        <h1 className="text-2xl font-bold text-textMain mb-2">Compass</h1>
+        <h1 className="text-2xl font-bold text-textMain mb-2">Capital Compass</h1>
         <p className="text-textMuted text-[15px] leading-relaxed mb-8">
           Monthly spending and budgets, synced to your account.
         </p>
+
+        {showPwaHint && (
+          <p className="mb-4 text-xs text-textMuted w-full leading-relaxed">
+            Installed app? If sign-in loops, open this site in your phone browser, sign in there,
+            then open the installed app again.
+          </p>
+        )}
 
         {error && (
           <p className="mb-4 text-sm text-danger w-full" role="alert">

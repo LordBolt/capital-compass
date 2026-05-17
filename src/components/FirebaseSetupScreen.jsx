@@ -8,7 +8,7 @@ export default function FirebaseSetupScreen() {
         <span className="w-14 h-14 rounded-2xl bg-fill flex items-center justify-center mb-5 mx-auto">
           <Compass className="text-accent" size={28} strokeWidth={2} />
         </span>
-        <h1 className="text-xl font-bold text-textMain mb-2">Firebase not configured</h1>
+        <h1 className="text-xl font-bold text-textMain mb-2">Firebase Not Configured</h1>
         <p className="text-sm text-textMuted leading-relaxed mb-4">
           Copy <code className="text-accent">.env.example</code> to <code className="text-accent">.env</code>{' '}
           and add your Firebase web app credentials.

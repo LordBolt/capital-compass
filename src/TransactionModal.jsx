@@ -10,6 +10,7 @@ import {
   PAYMENT_METHODS,
   DEFAULT_PAYMENT_METHOD,
 } from './constants';
+import { newExpenseId } from './utils/ids';
 import ModalShell from './components/ui/ModalShell';
 import ConfirmDialog from './components/ConfirmDialog';
 
@@ -182,7 +183,7 @@ export default function TransactionModal({
   if (editingItem?.type === 'payment') {
     return (
       <>
-        <ModalShell isOpen={isOpen} onClose={onClose} title="Settlement locked">
+        <ModalShell isOpen={isOpen} onClose={onClose} title="Settlement Locked">
           <section className="p-5 md:p-6 space-y-5">
             <article className="rounded-xl p-5 border border-danger/30 bg-cardBg text-center text-sm text-textMuted">
               Settlements protect balance calculations and cannot be edited. Delete and create a new one if needed.
@@ -192,7 +193,7 @@ export default function TransactionModal({
               onClick={requestDelete}
               className="w-full py-4 rounded-xl bg-danger/10 border border-danger/30 text-danger hover:bg-danger hover:text-white font-bold text-sm"
             >
-              Delete settlement
+              Delete Settlement
             </button>
           </section>
         </ModalShell>
@@ -243,7 +244,7 @@ export default function TransactionModal({
 
     const payload = {
       ...editingItem,
-      id: editingItem?.id || Date.now().toString(),
+      id: editingItem?.id || newExpenseId(),
       desc,
       amount,
       category,
@@ -277,7 +278,7 @@ export default function TransactionModal({
       <ModalShell
         isOpen={isOpen}
         onClose={onClose}
-        title={editingItem ? 'Edit entry' : 'New entry'}
+        title={editingItem ? 'Edit Entry' : 'New Entry'}
       >
         <section className="p-5 md:p-6 space-y-5 max-h-[85vh] overflow-y-auto">
           <section className={fieldsLocked ? 'opacity-50 pointer-events-none' : ''}>
@@ -341,7 +342,7 @@ export default function TransactionModal({
           {/* Payment method — only for outflows */}
           {isOutflow && (
             <section className={fieldsLocked ? 'opacity-50 pointer-events-none' : ''}>
-              <label className={FIELD_LABEL}>Paid via</label>
+              <label className={FIELD_LABEL}>Paid Via</label>
               <SegmentRow
                 options={PAYMENT_METHODS.map((pm) => ({ id: pm, label: pm }))}
                 value={method}
