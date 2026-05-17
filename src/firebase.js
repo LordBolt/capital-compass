@@ -1,0 +1,55 @@
+import { initializeApp } from 'firebase/app';
+import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore';
+import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+
+function readFirebaseEnv() {
+  const config = {
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  };
+
+  const missing = Object.entries(config)
+    .filter(([, value]) => !value)
+    .map(([key]) => key);
+
+  return { config, missing };
+}
+
+const { config: firebaseConfig, missing: missingFirebaseEnv } = readFirebaseEnv();
+
+export const isFirebaseConfigured = missingFirebaseEnv.length === 0;
+const ENV_KEYS = [
+  'VITE_FIREBASE_API_KEY',
+  'VITE_FIREBASE_AUTH_DOMAIN',
+  'VITE_FIREBASE_PROJECT_ID',
+  'VITE_FIREBASE_STORAGE_BUCKET',
+  'VITE_FIREBASE_MESSAGING_SENDER_ID',
+  'VITE_FIREBASE_APP_ID',
+];
+
+export const firebaseSetupError = isFirebaseConfigured
+  ? null
+  : `Set ${ENV_KEYS.join(', ')} in .env (see .env.example).`;
+
+let db = null;
+let auth = null;
+let provider = null;
+
+if (isFirebaseConfigured) {
+  const firebaseApp = initializeApp(firebaseConfig);
+  db = getFirestore(firebaseApp);
+  auth = getAuth(firebaseApp);
+  provider = new GoogleAuthProvider();
+
+  enableIndexedDbPersistence(db).catch((err) => {
+    if (err.code !== 'failed-precondition' && err.code !== 'unimplemented') {
+      console.warn('Firestore offline persistence unavailable:', err);
+    }
+  });
+}
+
+export { db, auth, provider };

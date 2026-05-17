@@ -1,0 +1,194 @@
+import { ChevronDown, Plus, Settings } from 'lucide-react';
+import { useState } from 'react';
+import { CAT_COLORS, EXPENSE_CATEGORIES, MONTH_NAMES } from '../constants';
+import { fmt } from '../utils';
+import MoneyHero from './MoneyHero';
+
+function budgetBarFill(cat, isOver) {
+  if (isOver) return '#ff3b30';
+  return CAT_COLORS[cat] ?? '#8e8e93';
+}
+
+export default function DashboardPanel({
+  finance,
+  vault,
+  mask,
+  monthIndex,
+  year,
+  onOpenConfig,
+  onOpenSettle,
+  onRollover,
+  onOpenLedger,
+  onAddEntry,
+}) {
+  const [budgetsOpen, setBudgetsOpen] = useState(true);
+  const {
+    totalInflow,
+    totalSpent,
+    netSavings,
+    ccBalance,
+    totalAllocated,
+    totalSaved,
+    categoryStats,
+    hasBudgets,
+    prevNetSavings,
+    hasRollover,
+    sortedExpenses,
+  } = finance;
+
+  const monthLabel = `${MONTH_NAMES[monthIndex]} ${year}`;
+
+  return (
+    <section className="space-y-4 w-full">
+      <MoneyHero
+        currency={vault.currency}
+        mask={mask}
+        netSavings={netSavings}
+        totalInflow={totalInflow}
+        totalSpent={totalSpent}
+        monthLabel={monthLabel}
+      />
+
+      <button
+        type="button"
+        onClick={onAddEntry}
+        className="btn-primary w-full py-3.5 text-[15px] shadow-card"
+      >
+        <Plus size={20} strokeWidth={2.25} />
+        New entry
+      </button>
+
+      {prevNetSavings > 0 && !hasRollover && (
+        <article className="surface-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+          <p className="text-sm text-textMain">
+            <span className="text-textMuted">From last month · </span>
+            {vault.currency}
+            {mask(fmt(prevNetSavings))}
+          </p>
+          <button
+            type="button"
+            onClick={onRollover}
+            className="shrink-0 px-4 py-2 rounded-lg btn-primary text-sm"
+          >
+            Move here
+          </button>
+        </article>
+      )}
+
+      {ccBalance > 0 && (
+        <article className="surface-card p-4 flex items-center justify-between gap-3 w-full">
+          <section>
+            <p className="text-xs text-textMuted mb-0.5">Card balance (all time)</p>
+            <p className="money-display text-xl font-semibold text-danger">
+              {vault.currency}
+              {mask(fmt(ccBalance))}
+            </p>
+          </section>
+          <button
+            type="button"
+            onClick={onOpenSettle}
+            className="px-4 py-2 rounded-lg text-sm font-semibold text-danger border border-danger/30 bg-danger/10"
+          >
+            Pay card
+          </button>
+        </article>
+      )}
+
+      <article className="surface-grouped w-full">
+        <section className="w-full flex items-center justify-between p-4 gap-2">
+          <button
+            type="button"
+            onClick={() => setBudgetsOpen((o) => !o)}
+            className="flex-1 flex items-center justify-between text-left active:bg-fill/30 transition-colors rounded-lg -m-1 p-1"
+          >
+            <section>
+              <h3 className="text-[15px] font-semibold text-textMain">Budgets</h3>
+              <p className="text-xs text-textMuted mt-0.5">
+                {hasBudgets
+                  ? `${vault.currency}${mask(fmt(totalAllocated))} planned · ${vault.currency}${mask(fmt(totalSaved))} saved`
+                  : 'Tap to set up budgets'}
+              </p>
+            </section>
+            <ChevronDown
+              size={18}
+              className={`text-textMuted transition-transform shrink-0 ${budgetsOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+          <button
+            type="button"
+            onClick={onOpenConfig}
+            className="p-2 rounded-lg text-textMuted active:bg-fill shrink-0"
+            aria-label="Edit budgets"
+          >
+            <Settings size={18} />
+          </button>
+        </section>
+
+        {budgetsOpen && (
+          <section className="px-4 pb-5 space-y-5 border-t border-glassBorder pt-4">
+            {EXPENSE_CATEGORIES.filter((cat) => categoryStats[cat]).map((cat) => {
+              const stats = categoryStats[cat];
+              const capped = Math.max(0, Math.min(stats.percent, 100));
+              return (
+                <section key={cat}>
+                  <section className="flex justify-between items-baseline mb-2">
+                    <span className="flex items-center gap-2 text-sm font-semibold text-textMain">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: CAT_COLORS[cat] }}
+                        aria-hidden
+                      />
+                      {cat}
+                    </span>
+                    <span
+                      className={`text-sm font-medium tabular-nums ${
+                        stats.isOver ? 'text-danger' : 'text-textMuted'
+                      }`}
+                    >
+                      {vault.currency}
+                      {mask(fmt(Math.abs(stats.remaining)))}{' '}
+                      <span className="text-xs font-normal">{stats.isOver ? 'Over' : 'left'}</span>
+                    </span>
+                  </section>
+                  <span className="h-3 w-full bg-fill rounded-full block overflow-hidden">
+                    <span
+                      className="h-full block rounded-full transition-all duration-300"
+                      style={{
+                        width: `${capped}%`,
+                        backgroundColor: budgetBarFill(cat, stats.isOver),
+                      }}
+                    />
+                  </span>
+                  <p className="text-xs text-textMuted mt-1.5 tabular-nums">
+                    {vault.currency}
+                    {mask(fmt(stats.spent))} of {vault.currency}
+                    {mask(fmt(stats.limit))}
+                  </p>
+                </section>
+              );
+            })}
+            {!hasBudgets && (
+              <button
+                type="button"
+                onClick={onOpenConfig}
+                className="w-full py-3 rounded-lg text-sm text-accent font-medium active:bg-fill/40"
+              >
+                Set income and limits
+              </button>
+            )}
+          </section>
+        )}
+      </article>
+
+      <button
+        type="button"
+        onClick={onOpenLedger}
+        className="w-full py-3 rounded-xl text-sm font-medium text-accent active:opacity-70 md:hidden"
+      >
+        {sortedExpenses.length > 0
+          ? `See all ${sortedExpenses.length} transactions`
+          : 'Open ledger'}
+      </button>
+    </section>
+  );
+}

@@ -1,0 +1,118 @@
+import { useState, useEffect } from 'react';
+import { liveFormat, cleanNum } from './utils';
+import { DEFAULT_PAYMENT_METHOD } from './constants';
+import ModalShell from './components/ui/ModalShell';
+
+export default function SettleModal({
+  vault,
+  isOpen,
+  onClose,
+  pendingBalance,
+  selectedMonth,
+  selectedYear,
+  onSuccess,
+  onError,
+}) {
+  const [amount, setAmount] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) setAmount(liveFormat(pendingBalance.toString()));
+  }, [isOpen, pendingBalance]);
+
+  if (!isOpen) return null;
+
+  const handleSave = async () => {
+    const cleanAmount = cleanNum(amount);
+    if (!amount || cleanAmount <= 0) {
+      onError?.('Enter a valid payment amount');
+      return;
+    }
+    if (cleanAmount > pendingBalance) {
+      onError?.(
+        `Amount cannot exceed ${vault.currency}${liveFormat(pendingBalance.toString())} owed`,
+      );
+      return;
+    }
+
+    const now = new Date();
+    const isCurrentMonth =
+      selectedMonth === now.getMonth() && selectedYear === now.getFullYear();
+
+    let settleDate;
+    if (isCurrentMonth) {
+      settleDate = now;
+    } else {
+      const lastDay = new Date(selectedYear, selectedMonth + 1, 0).getDate();
+      settleDate = new Date(selectedYear, selectedMonth, lastDay, 12, 0, 0);
+    }
+
+    setSaving(true);
+    try {
+      await vault.logTransaction({
+        id: Date.now().toString(),
+        desc: 'Credit Card Bill',
+        amount,
+        category: 'Settlement',
+        method: DEFAULT_PAYMENT_METHOD,
+        type: 'payment',
+        timestamp: settleDate.getTime(),
+        month: selectedMonth,
+        year: selectedYear,
+        displayDate: settleDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+      });
+      onSuccess?.();
+      onClose();
+    } catch (err) {
+      onError?.(err.message || 'Could not record payment');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ModalShell isOpen={isOpen} onClose={onClose} title="Settle card" subtitle="Record a payment">
+      <section className="p-5 md:p-6 space-y-5">
+        <article className="rounded-xl p-4 border border-glassBorder bg-cardBg text-center">
+          <p className="text-[11px] font-bold text-textMuted tracking-widest mb-1">Amount owed</p>
+          <p className="text-danger text-xl font-extrabold">
+            {vault.currency}
+            {liveFormat(pendingBalance.toString())}
+          </p>
+          <p className="text-[10px] text-textSubtle mt-1">All-time card balance</p>
+        </article>
+
+        <section>
+          <label className="text-[11px] font-bold tracking-widest text-textMuted mb-2 block">
+            Payment amount
+          </label>
+          <section className="relative flex items-center">
+            <span className="absolute left-4 text-textMain text-xl font-extrabold">
+              {vault.currency}
+            </span>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={amount}
+              onChange={(e) => setAmount(liveFormat(e.target.value))}
+              className="w-full bg-bgDeep border border-glassBorder rounded-xl py-4 pl-10 pr-4 text-success text-2xl font-extrabold focus:outline-none focus:border-accentIndigo"
+              autoFocus
+            />
+          </section>
+          <p className="text-[10px] text-textSubtle mt-2">
+            Payments reduce card balance without affecting category budgets.
+          </p>
+        </section>
+
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saving}
+          className="w-full py-4 rounded-xl bg-accentIndigo hover:bg-indigo-500 text-white font-bold text-sm transition-colors disabled:opacity-50"
+        >
+          {saving ? 'Saving…' : 'Confirm payment'}
+        </button>
+      </section>
+    </ModalShell>
+  );
+}

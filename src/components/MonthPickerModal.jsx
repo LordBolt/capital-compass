@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { MONTH_NAMES } from '../constants';
+import ModalShell from './ui/ModalShell';
+
+export default function MonthPickerModal({ isOpen, onClose, monthIndex, year, onSelect }) {
+  const [pickMonth, setPickMonth] = useState(monthIndex);
+  const [pickYear, setPickYear] = useState(year);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setPickMonth(monthIndex);
+    setPickYear(year);
+  }, [isOpen, monthIndex, year]);
+
+  const handleApply = () => {
+    onSelect(pickMonth, pickYear);
+    onClose();
+  };
+
+  return (
+    <ModalShell isOpen={isOpen} onClose={onClose} title="Go to month" size="md">
+      <section className="p-5 md:p-6 space-y-5">
+        <section className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setPickYear((y) => y - 1)}
+            className="w-10 h-10 flex items-center justify-center rounded-full text-textMuted active:bg-fill"
+            aria-label="Previous year"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <p className="text-lg font-semibold text-textMain tabular-nums">{pickYear}</p>
+          <button
+            type="button"
+            onClick={() => setPickYear((y) => y + 1)}
+            className="w-10 h-10 flex items-center justify-center rounded-full text-textMuted active:bg-fill"
+            aria-label="Next year"
+          >
+            <ChevronRight size={20} />
+          </button>
+        </section>
+
+        <section className="grid grid-cols-3 gap-2">
+          {MONTH_NAMES.map((name, index) => {
+            const selected = pickMonth === index;
+            return (
+              <button
+                key={name}
+                type="button"
+                onClick={() => setPickMonth(index)}
+                className={`py-2.5 px-2 rounded-xl text-sm font-semibold transition-colors ${
+                  selected
+                    ? 'bg-accentIndigo text-white'
+                    : 'bg-bgDeep border border-glassBorder text-textMain active:bg-fill'
+                }`}
+              >
+                {name.slice(0, 3)}
+              </button>
+            );
+          })}
+        </section>
+
+        <button
+          type="button"
+          onClick={handleApply}
+          className="w-full py-3.5 rounded-xl bg-accentIndigo hover:bg-indigo-500 text-white font-semibold text-sm"
+        >
+          Go to {MONTH_NAMES[pickMonth]} {pickYear}
+        </button>
+      </section>
+    </ModalShell>
+  );
+}
