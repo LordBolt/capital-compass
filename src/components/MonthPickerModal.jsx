@@ -51,7 +51,7 @@ export default function MonthPickerModal({ isOpen, onClose, monthIndex, year, on
                 onClick={() => setPickMonth(index)}
                 className={`py-2.5 px-2 rounded-xl text-sm font-semibold transition-colors ${
                   selected
-                    ? 'bg-accentIndigo text-white'
+                    ? 'bg-accent text-[var(--color-accent-fg)]'
                     : 'bg-bgDeep border border-glassBorder text-textMain active:bg-fill'
                 }`}
               >
@@ -64,7 +64,7 @@ export default function MonthPickerModal({ isOpen, onClose, monthIndex, year, on
         <button
           type="button"
           onClick={handleApply}
-          className="w-full py-3.5 rounded-xl bg-accentIndigo hover:bg-indigo-500 text-white font-semibold text-sm"
+          className="w-full py-3.5 rounded-xl bg-accent text-[var(--color-accent-fg)] hover:opacity-90 font-semibold text-sm"
         >
           Go to {MONTH_NAMES[pickMonth]} {pickYear}
         </button>

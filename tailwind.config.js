@@ -9,15 +9,17 @@ export default {
         bgElevated: 'var(--color-bg-elevated)',
         cardBg: 'var(--color-card)',
         glassBorder: 'var(--color-border)',
+        navBorder: 'var(--color-separator)',
         textMain: 'var(--color-text)',
         textMuted: 'var(--color-text-muted)',
         textSubtle: 'var(--color-text-subtle)',
         accent: 'var(--color-accent)',
         accentIndigo: 'var(--color-accent)',
         fill: 'var(--color-fill)',
-        success: '#34c759',
-        danger: '#ff3b30',
-        warning: '#ff9500',
+        inputBg: 'var(--color-input)',
+        success: 'var(--color-success)',
+        danger: 'var(--color-danger)',
+        warning: 'var(--color-warning)',
       },
       fontFamily: {
         sans: [
@@ -33,13 +35,26 @@ export default {
         card: 'var(--shadow-card)',
       },
       keyframes: {
+        'fade-in': {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        'fade-up': {
+          '0%': { opacity: '0', transform: 'translateY(3px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
         'slide-up': {
-          '0%': { opacity: '0', transform: 'translateY(6px)' },
+          '0%': { opacity: '0', transform: 'translateY(8px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
       },
       animation: {
-        'slide-up': 'slide-up 0.2s ease-out',
+        'fade-in': 'fade-in 0.22s ease-out both',
+        'fade-up': 'fade-up 0.24s ease-out both',
+        'slide-up': 'slide-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both',
+      },
+      transitionDuration: {
+        subtle: '220ms',
       },
     },
   },

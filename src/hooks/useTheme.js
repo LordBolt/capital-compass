@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { darkColors, lightColors } from '../theme.js';
 
 const STORAGE_KEY = 'cc-theme';
 
@@ -15,7 +16,10 @@ export function useTheme() {
     localStorage.setItem(STORAGE_KEY, theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'light' ? '#f2f2f7' : '#000000');
+      meta.setAttribute(
+        'content',
+        theme === 'light' ? lightColors.bgDeep : darkColors.bgDeep,
+      );
     }
   }, [theme]);
 

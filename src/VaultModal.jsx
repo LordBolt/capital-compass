@@ -155,11 +155,11 @@ export default function VaultModal({
           />
 
           {importing && (
-            <article className="rounded-xl p-4 border border-accentIndigo/30 bg-cardBg">
+            <article className="rounded-xl p-4 border border-accent/25 bg-cardBg">
               <p className="text-xs text-textMuted mb-2">Importing… {progressPercent}%</p>
               <span className="h-2 w-full bg-fill rounded-full block overflow-hidden">
                 <span
-                  className="h-full block rounded-full bg-accentIndigo transition-all duration-200"
+                  className="h-full block rounded-full bg-accent transition-all duration-200"
                   style={{ width: `${progressPercent}%` }}
                 />
               </span>
@@ -173,15 +173,16 @@ export default function VaultModal({
               onClick={onClick}
               className={`w-full flex items-center justify-between p-4 rounded-xl border transition-colors text-left ${
                 accent
-                  ? 'bg-cardBg border-accentIndigo/30 hover:border-accentIndigo'
+                  ? 'bg-cardBg border-accent/25 hover:border-accent/45'
                   : 'bg-cardBg border-glassBorder hover:border-textMuted'
               }`}
             >
               <section className="flex items-center gap-3">
                 <span
                   className={`p-2 rounded-lg ${
-                    accent ? 'bg-accentIndigo/15 text-accentIndigo' : 'bg-bgDeep text-textMuted'
+                    accent ? 'text-accent' : 'bg-fill text-textMuted'
                   }`}
+                  style={accent ? { background: 'var(--color-accent-soft)' } : undefined}
                 >
                   <Icon size={20} />
                 </span>

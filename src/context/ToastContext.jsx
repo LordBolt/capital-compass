@@ -28,7 +28,8 @@ export function ToastProvider({ children }) {
     (message, type = 'success', duration = 3200) => {
       const id = Date.now() + Math.random();
       setToasts((prev) => [...prev, { id, message, type }]);
-      const timer = setTimeout(() => dismiss(id), duration);
+      const ms = type === 'error' ? Math.max(duration, 4500) : duration;
+      const timer = setTimeout(() => dismiss(id), ms);
       timersRef.current.set(id, timer);
     },
     [dismiss],
@@ -38,34 +39,43 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={{ toast }}>
       {children}
       <div
-        className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[min(100%,22rem)] px-4 pointer-events-none"
+        className="fixed left-1/2 -translate-x-1/2 z-[200] flex flex-col gap-2 w-[min(100%,22rem)] px-4 pointer-events-none top-[max(3.75rem,env(safe-area-inset-top,0px))]"
         aria-live="polite"
       >
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-xl backdrop-blur-md animate-slide-up ${
-              t.type === 'error'
-                ? 'bg-danger/15 border-danger/40 text-textMain'
-                : 'bg-cardBg/95 border-glassBorder text-textMain'
-            }`}
-          >
-            {t.type === 'error' ? (
-              <AlertCircle size={18} className="text-danger shrink-0 mt-0.5" />
-            ) : (
-              <CheckCircle2 size={18} className="text-success shrink-0 mt-0.5" />
-            )}
-            <p className="text-sm font-medium flex-1">{t.message}</p>
-            <button
-              type="button"
-              onClick={() => dismiss(t.id)}
-              className="text-textMuted hover:text-textMain shrink-0"
-              aria-label="Dismiss"
+        {toasts.map((t) => {
+          const isError = t.type === 'error';
+          return (
+            <div
+              key={t.id}
+              role={isError ? 'alert' : 'status'}
+              className={`pointer-events-auto flex items-start gap-3 rounded-2xl px-4 py-3.5 animate-fade-up text-textMain ${
+                isError ? 'border-2 border-danger' : 'border border-glassBorder'
+              }`}
+              style={{
+                backgroundColor: 'var(--color-card)',
+                boxShadow: isError
+                  ? '0 12px 40px rgba(0, 0, 0, 0.35)'
+                  : '0 8px 28px rgba(0, 0, 0, 0.2)',
+                ...(isError ? { borderColor: 'var(--color-danger)' } : {}),
+              }}
             >
-              <X size={16} />
-            </button>
-          </div>
-        ))}
+              {isError ? (
+                <AlertCircle size={20} className="text-danger shrink-0 mt-0.5" strokeWidth={2.25} />
+              ) : (
+                <CheckCircle2 size={20} className="text-success shrink-0 mt-0.5" strokeWidth={2.25} />
+              )}
+              <p className="text-sm font-semibold flex-1 leading-snug">{t.message}</p>
+              <button
+                type="button"
+                onClick={() => dismiss(t.id)}
+                className="text-textMuted hover:text-textMain shrink-0 p-0.5"
+                aria-label="Dismiss"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );
@@ -76,3 +86,5 @@ export function useToast() {
   if (!ctx) throw new Error('useToast must be used within ToastProvider');
   return ctx;
 }
+
+

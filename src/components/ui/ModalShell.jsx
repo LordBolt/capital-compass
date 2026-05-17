@@ -7,7 +7,8 @@ export default function ModalShell({ isOpen, onClose, title, subtitle, children,
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 backdrop-blur-sm animate-fade-in"
+      style={{ backgroundColor: 'var(--color-overlay)' }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"

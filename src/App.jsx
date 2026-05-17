@@ -164,11 +164,13 @@ function MainApp() {
       <main className="max-w-2xl mx-auto px-4 pb-24 md:pb-10 pt-2">
         <DesktopNav active={activeView} onChange={setActiveView} />
 
+        <div key={`${activeView}-${selectedMonth}-${selectedYear}`} className="animate-fade-up">
         {activeView === 'home' ? (
           <DashboardPanel
             finance={finance}
             vault={vault}
             mask={mask}
+            isPrivate={isPrivate}
             monthIndex={selectedMonth}
             year={selectedYear}
             onOpenConfig={() => setShowConfigModal(true)}
@@ -190,6 +192,7 @@ function MainApp() {
             }}
           />
         )}
+        </div>
       </main>
 
       <BottomNav active={activeView} onChange={setActiveView} />

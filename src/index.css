@@ -4,35 +4,55 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Dark — deep navy, muted steel-blue accent */
 :root,
 .dark {
-  --color-bg-deep: #000000;
-  --color-bg-elevated: #1c1c1e;
-  --color-card: #1c1c1e;
-  --color-card-hover: #2c2c2e;
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-separator: rgba(84, 84, 88, 0.65);
-  --color-text: #ffffff;
-  --color-text-muted: rgba(235, 235, 245, 0.6);
-  --color-text-subtle: rgba(235, 235, 245, 0.3);
-  --color-accent: #0a84ff;
-  --color-fill: rgba(120, 120, 128, 0.36);
-  --shadow-card: none;
+  --color-bg-deep: #080c14;
+  --color-bg-elevated: #121826;
+  --color-card: #121826;
+  --color-card-hover: #1a2234;
+  --color-input: #1a2234;
+  --color-nav: #080c14;
+  --color-border: #252f42;
+  --color-separator: #181e2c;
+  --color-text: #e8ecf1;
+  --color-text-muted: #8a96a8;
+  --color-text-subtle: #5a6678;
+  --color-accent: #6b93b8;
+  --color-accent-soft: rgba(107, 147, 184, 0.14);
+  --color-accent-fg: #f4f7fa;
+  --color-fill: #1a2234;
+  --color-success: #4cb894;
+  --color-danger: #d66b7a;
+  --color-danger-bg: rgba(214, 107, 122, 0.12);
+  --color-warning: #c9a55c;
+  --color-overlay: rgba(8, 12, 20, 0.78);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
+/* Light — neutral gray, slate accent */
 .light {
-  --color-bg-deep: #f2f2f7;
+  --color-bg-deep: #f5f6f8;
   --color-bg-elevated: #ffffff;
   --color-card: #ffffff;
-  --color-card-hover: #f9f9fb;
-  --color-border: rgba(60, 60, 67, 0.12);
-  --color-separator: rgba(60, 60, 67, 0.18);
-  --color-text: #000000;
-  --color-text-muted: rgba(60, 60, 67, 0.6);
-  --color-text-subtle: rgba(60, 60, 67, 0.4);
-  --color-accent: #007aff;
-  --color-fill: rgba(120, 120, 128, 0.2);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --color-card-hover: #eceef2;
+  --color-input: #eceef2;
+  --color-nav: #f5f6f8;
+  --color-border: #e0e4ea;
+  --color-separator: #e0e4ea;
+  --color-text: #1c2329;
+  --color-text-muted: #5f6b7a;
+  --color-text-subtle: #8b95a3;
+  --color-accent: #4a6578;
+  --color-accent-soft: rgba(74, 101, 120, 0.1);
+  --color-accent-fg: #ffffff;
+  --color-fill: #eceef2;
+  --color-success: #2f9d6a;
+  --color-danger: #c44e5e;
+  --color-danger-bg: rgba(196, 78, 94, 0.08);
+  --color-warning: #b8873a;
+  --color-overlay: rgba(28, 35, 41, 0.42);
+  --shadow-card: 0 1px 2px rgba(28, 35, 41, 0.06), 0 2px 8px rgba(28, 35, 41, 0.04);
 }
 
 @layer base {
@@ -76,18 +96,24 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 font-semibold text-white transition-opacity;
+    @apply inline-flex items-center justify-center gap-2 font-semibold transition-[filter,opacity] duration-subtle;
     background: var(--color-accent);
+    color: var(--color-accent-fg);
     border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.06);
   }
 
   .btn-primary:active {
-    opacity: 0.85;
+    opacity: 0.92;
+    filter: brightness(0.96);
   }
 
-  /* Segmented control — readable in light and dark */
   .segment-track {
-    background: var(--color-bg-deep);
+    background: var(--color-input);
     border: 1px solid var(--color-border);
   }
 
@@ -105,7 +131,6 @@
     box-shadow: var(--shadow-card);
   }
 
-  /* Primary action on modal (Out / Save) — inverts with theme */
   .btn-contrast {
     background: var(--color-text);
     color: var(--color-bg-deep);
@@ -116,7 +141,11 @@
   }
 
   .btn-income {
-    background: #34c759;
+    background: var(--color-success);
+    color: var(--color-accent-fg);
+  }
+
+  .light .btn-income {
     color: #ffffff;
   }
 
@@ -125,8 +154,12 @@
   }
 
   .btn-refund {
-    background: #ff9500;
-    color: #1c1c1e;
+    background: var(--color-warning);
+    color: var(--color-accent-fg);
+  }
+
+  .light .btn-refund {
+    color: #1a211c;
   }
 
   .btn-refund:hover {
@@ -134,7 +167,7 @@
   }
 
   .input-field {
-    background: var(--color-bg-deep);
+    background: var(--color-input);
     border: 1px solid var(--color-border);
     color: var(--color-text);
   }
@@ -145,7 +178,6 @@
   }
 }
 
-/* Wallet-style figures: same sans as UI, tabular numbers */
 .money-display {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -160,18 +192,30 @@
   padding-bottom: max(env(safe-area-inset-bottom, 0), 6px);
 }
 
-.light input[type='date'] {
-  color-scheme: light;
+/* New-entry row: amount + date share one height */
+.entry-field-slot {
+  height: 3.75rem;
 }
 
-.dark input[type='date'] {
-  color-scheme: dark;
+.entry-field-slot .input-field {
+  height: 100%;
+  box-sizing: border-box;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 3.75rem;
 }
 
 .entry-date-input {
   -webkit-appearance: none;
   appearance: none;
-  color-scheme: inherit;
+  background-color: var(--color-input);
+  color: var(--color-text);
+  line-height: 1.25;
+}
+
+.entry-date-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
 }
 
 .light .entry-date-input {
@@ -180,4 +224,35 @@
 
 .dark .entry-date-input {
   color-scheme: dark;
+}
+
+/* WebKit / Chromium — keep field surface on-theme (avoids default black) */
+.entry-date-input::-webkit-datetime-edit,
+.entry-date-input::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+  color: var(--color-text);
+}
+
+.entry-date-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.55;
+  padding: 0.2rem;
+}
+
+.dark .entry-date-input::-webkit-calendar-picker-indicator {
+  filter: invert(1) opacity(0.8);
+}
+
+.light .entry-date-input::-webkit-calendar-picker-indicator {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

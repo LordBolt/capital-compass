@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Check } from 'lucide-react';
-import { liveFormat, cleanNum } from './utils';
+import { liveFormat } from './utils';
+import { wouldCcDeleteCauseNegativeBalance } from './utils/financeMath';
 import {
   CAT_COLORS,
   INCOME_COLORS,
@@ -152,20 +153,11 @@ export default function TransactionModal({
   if (!isOpen) return null;
 
   const validateCcDelete = () => {
-    if (editingItem?.method === 'Credit Card' && editingItem?.type === 'expense') {
-      const totalCcSpent = vault.expenses
-        .filter((e) => e.method === 'Credit Card' && e.type === 'expense')
-        .reduce((sum, e) => sum + cleanNum(e.amount), 0);
-      const totalCcPaid = vault.expenses
-        .filter((e) => e.type === 'payment')
-        .reduce((sum, e) => sum + cleanNum(e.amount), 0);
-      const hypotheticalDebt = totalCcSpent - cleanNum(editingItem.amount) - totalCcPaid;
-      if (hypotheticalDebt < 0) {
-        onError?.(
-          'Cannot delete: this would make your card balance negative. Remove settlement payments first.',
-        );
-        return false;
-      }
+    if (wouldCcDeleteCauseNegativeBalance(vault.expenses, editingItem)) {
+      onError?.(
+        'Cannot delete: this would make your card balance negative. Remove settlement payments first.',
+      );
+      return false;
     }
     return true;
   };
@@ -304,8 +296,8 @@ export default function TransactionModal({
           <section className="grid grid-cols-1 sm:grid-cols-[1fr_10.5rem] gap-3">
             <section className="min-w-0">
               <label className={FIELD_LABEL}>Amount</label>
-              <section className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-extrabold text-textMuted">
+              <section className="relative entry-field-slot">
+                <span className="absolute left-4 top-1/2 z-[1] -translate-y-1/2 text-xl font-extrabold text-textMuted pointer-events-none">
                   {vault.currency}
                 </span>
                 <input
@@ -313,7 +305,7 @@ export default function TransactionModal({
                   inputMode="decimal"
                   value={amount}
                   onChange={(e) => setAmount(liveFormat(e.target.value))}
-                  className="input-field w-full rounded-xl py-4 pl-10 text-2xl font-extrabold"
+                  className="input-field w-full rounded-xl pl-10 pr-4 text-2xl font-extrabold leading-none"
                   placeholder="0"
                   autoFocus={!editingItem}
                 />
@@ -321,14 +313,16 @@ export default function TransactionModal({
             </section>
             <section className="min-w-0">
               <label className={FIELD_LABEL}>Date</label>
-              <input
-                type="date"
-                value={dateVal}
-                min={minDateStr}
-                max={maxDateStr}
-                onChange={(e) => setDateVal(e.target.value)}
-                className="entry-date-input input-field w-full min-h-[3.75rem] rounded-xl px-3 text-base font-semibold"
-              />
+              <section className="entry-field-slot">
+                <input
+                  type="date"
+                  value={dateVal}
+                  min={minDateStr}
+                  max={maxDateStr}
+                  onChange={(e) => setDateVal(e.target.value)}
+                  className="entry-date-input input-field w-full rounded-xl px-3 text-base font-semibold"
+                />
+              </section>
             </section>
           </section>
 

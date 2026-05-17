@@ -9,7 +9,7 @@ export default function AppHeader({
   onOpenVault,
 }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-glassBorder bg-bgDeep/80 backdrop-blur-xl safe-top">
+    <header className="sticky top-0 z-40 border-b border-glassBorder bg-bgDeep/90 backdrop-blur-xl safe-top">
       <section className="max-w-2xl mx-auto px-4 h-12 flex items-center justify-between gap-3">
         <section className="flex items-center gap-2 min-w-0">
           <Compass className="text-accent shrink-0" size={20} strokeWidth={2.25} />

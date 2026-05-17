@@ -95,7 +95,7 @@ export default function SettleModal({
               inputMode="decimal"
               value={amount}
               onChange={(e) => setAmount(liveFormat(e.target.value))}
-              className="w-full bg-bgDeep border border-glassBorder rounded-xl py-4 pl-10 pr-4 text-success text-2xl font-extrabold focus:outline-none focus:border-accentIndigo"
+              className="input-field w-full rounded-xl py-4 pl-10 pr-4 text-success text-2xl font-extrabold"
               autoFocus
             />
           </section>
@@ -108,7 +108,7 @@ export default function SettleModal({
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="w-full py-4 rounded-xl bg-accentIndigo hover:bg-indigo-500 text-white font-bold text-sm transition-colors disabled:opacity-50"
+          className="w-full py-4 rounded-xl bg-accent text-[var(--color-accent-fg)] hover:opacity-90 font-bold text-sm transition-opacity disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Confirm payment'}
         </button>

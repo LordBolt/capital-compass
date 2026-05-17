@@ -35,10 +35,10 @@ export default function LedgerPanel({
                   const isPayment = item.type === 'payment';
                   const isIncome = item.type === 'income';
                   const badgeColor = isPayment
-                    ? '#34c759'
+                    ? 'var(--color-success)'
                     : isIncome
-                      ? INCOME_COLORS[item.category] || '#34c759'
-                      : CAT_COLORS[item.category] || '#007aff';
+                      ? INCOME_COLORS[item.category] || 'var(--color-success)'
+                      : CAT_COLORS[item.category] || 'var(--color-accent)';
 
                   return (
                     <button

@@ -80,7 +80,7 @@ export default function MonthlyConfigModal({
               inputMode="decimal"
               value={income}
               onChange={(e) => setIncome(liveFormat(e.target.value))}
-              className="w-full bg-bgDeep border border-glassBorder rounded-xl py-4 pl-10 pr-4 text-success text-2xl font-extrabold focus:outline-none focus:border-accentIndigo"
+              className="input-field w-full rounded-xl py-4 pl-10 pr-4 text-success text-2xl font-extrabold"
               placeholder="0"
             />
           </section>
@@ -103,7 +103,7 @@ export default function MonthlyConfigModal({
                     inputMode="decimal"
                     value={budgets[cat] || ''}
                     onChange={(e) => handleBudgetChange(cat, e.target.value)}
-                    className="w-full bg-bgDeep border border-glassBorder rounded-xl py-3 pl-8 pr-3 text-textMain font-bold focus:outline-none focus:border-accentIndigo"
+                    className="input-field w-full rounded-xl py-3 pl-8 pr-3 text-textMain font-bold"
                     placeholder="0"
                   />
                 </section>
@@ -116,7 +116,7 @@ export default function MonthlyConfigModal({
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="w-full py-4 rounded-xl bg-accentIndigo hover:bg-indigo-500 text-white font-bold text-sm transition-colors disabled:opacity-50"
+          className="w-full py-4 rounded-xl bg-accent text-[var(--color-accent-fg)] hover:opacity-90 font-bold text-sm transition-opacity disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save configuration'}
         </button>

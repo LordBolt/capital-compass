@@ -43,8 +43,8 @@ export default function ConfirmDialog({
             disabled={busy}
             className={`flex-1 py-3 rounded-xl font-semibold text-sm transition-colors disabled:opacity-50 ${
               danger
-                ? 'bg-danger text-white hover:bg-red-500'
-                : 'bg-accentIndigo text-white hover:bg-indigo-500'
+                ? 'bg-danger text-white hover:opacity-90'
+                : 'bg-accent text-[var(--color-accent-fg)] hover:opacity-90'
             }`}
           >
             {busy ? 'Working…' : confirmLabel}

@@ -1,4 +1,7 @@
-export const cleanNum = (val) => parseFloat(String(val).replace(/,/g, '') || 0);
+export const cleanNum = (val) => {
+  const n = parseFloat(String(val ?? '').replace(/,/g, ''));
+  return Number.isFinite(n) ? n : 0;
+};
 
 export const fmt = (num) => cleanNum(num).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 

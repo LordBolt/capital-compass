@@ -8,7 +8,7 @@ const TABS = [
 export default function BottomNav({ active, onChange }) {
   return (
     <nav
-      className="fixed bottom-0 inset-x-0 z-40 border-t border-glassBorder bg-cardBg/90 backdrop-blur-2xl safe-bottom md:hidden"
+      className="fixed bottom-0 inset-x-0 z-40 border-t border-navBorder bg-bgDeep/95 backdrop-blur-2xl safe-bottom md:hidden"
       aria-label="Main navigation"
     >
       <section className="grid grid-cols-2 max-w-lg mx-auto h-[52px]">

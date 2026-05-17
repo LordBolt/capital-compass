@@ -5,7 +5,7 @@ import { fmt } from '../utils';
 import MoneyHero from './MoneyHero';
 
 function budgetBarFill(cat, isOver) {
-  if (isOver) return '#ff3b30';
+  if (isOver) return 'var(--color-danger)';
   return CAT_COLORS[cat] ?? '#8e8e93';
 }
 
@@ -13,6 +13,7 @@ export default function DashboardPanel({
   finance,
   vault,
   mask,
+  isPrivate,
   monthIndex,
   year,
   onOpenConfig,
@@ -43,6 +44,7 @@ export default function DashboardPanel({
       <MoneyHero
         currency={vault.currency}
         mask={mask}
+        isPrivate={isPrivate}
         netSavings={netSavings}
         totalInflow={totalInflow}
         totalSpent={totalSpent}
@@ -87,7 +89,8 @@ export default function DashboardPanel({
           <button
             type="button"
             onClick={onOpenSettle}
-            className="px-4 py-2 rounded-lg text-sm font-semibold text-danger border border-danger/30 bg-danger/10"
+            className="px-4 py-2 rounded-lg text-sm font-semibold text-danger border border-danger/30"
+            style={{ backgroundColor: 'var(--color-danger-bg)' }}
           >
             Pay card
           </button>
@@ -111,7 +114,7 @@ export default function DashboardPanel({
             </section>
             <ChevronDown
               size={18}
-              className={`text-textMuted transition-transform shrink-0 ${budgetsOpen ? 'rotate-180' : ''}`}
+              className={`text-textMuted transition-transform duration-subtle ease-out shrink-0 ${budgetsOpen ? 'rotate-180' : ''}`}
             />
           </button>
           <button
@@ -125,7 +128,7 @@ export default function DashboardPanel({
         </section>
 
         {budgetsOpen && (
-          <section className="px-4 pb-5 space-y-5 border-t border-glassBorder pt-4">
+          <section className="px-4 pb-5 space-y-5 border-t border-glassBorder pt-4 animate-fade-in">
             {EXPENSE_CATEGORIES.filter((cat) => categoryStats[cat]).map((cat) => {
               const stats = categoryStats[cat];
               const capped = Math.max(0, Math.min(stats.percent, 100));
@@ -152,7 +155,7 @@ export default function DashboardPanel({
                   </section>
                   <span className="h-3 w-full bg-fill rounded-full block overflow-hidden">
                     <span
-                      className="h-full block rounded-full transition-all duration-300"
+                      className="h-full block rounded-full transition-[width] duration-500 ease-out"
                       style={{
                         width: `${capped}%`,
                         backgroundColor: budgetBarFill(cat, stats.isOver),

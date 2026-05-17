@@ -4,8 +4,19 @@ import {
   legacyMonthKey,
   resolveMonthlyConfig,
   rolloverTransactionId,
+  normalizeImportMonthKey,
 } from './monthKeys';
-import { calcMonthTotals, calcCcBalance } from './financeMath';
+import {
+  calcMonthTotals,
+  calcCcBalance,
+  calcSavingsTotal,
+  calcCategoryStats,
+  hasBudgetLimits,
+  groupLedgerByDate,
+  hasRolloverInMonth,
+  wouldCcDeleteCauseNegativeBalance,
+  filterMonthExpenses,
+} from './financeMath';
 import { cleanNum, fmt } from '../utils';
 
 describe('monthKeys', () => {
@@ -60,6 +71,13 @@ describe('monthKeys', () => {
   it('legacy key helper', () => {
     expect(legacyMonthKey(2026, 4)).toBe('2026-4');
   });
+
+  it('normalizes import keys from legacy exports', () => {
+    expect(normalizeImportMonthKey('2026-4')).toBe('2026-05');
+    expect(normalizeImportMonthKey('2026-05')).toBe('2026-05');
+    expect(normalizeImportMonthKey('2026-12')).toBe('2026-12');
+    expect(normalizeImportMonthKey('custom')).toBe('custom');
+  });
 });
 
 describe('financeMath', () => {
@@ -91,18 +109,108 @@ describe('financeMath', () => {
     expect(calcCcBalance(expenses)).toBe(2500);
   });
 
-  it('blocks negative cc if over-paid in math', () => {
+  it('allows negative cc when over-paid', () => {
     const expenses = [
       { type: 'expense', method: 'Credit Card', amount: '1000' },
       { type: 'payment', amount: '1500' },
     ];
     expect(calcCcBalance(expenses)).toBe(-500);
   });
+
+  it('tracks savings category net', () => {
+    const monthExpenses = [
+      { type: 'expense', category: 'Savings', amount: '5,000' },
+      { type: 'reversal', category: 'Savings', amount: '1,000' },
+    ];
+    expect(calcSavingsTotal(monthExpenses)).toBe(4000);
+  });
+
+  it('builds category stats with over-budget flag', () => {
+    const monthExpenses = [
+      { type: 'expense', category: 'Lifestyle', amount: '3,000' },
+      { type: 'reversal', category: 'Lifestyle', amount: '500' },
+    ];
+    const stats = calcCategoryStats(monthExpenses, { Lifestyle: '2,000' });
+    expect(stats.Lifestyle.spent).toBe(2500);
+    expect(stats.Lifestyle.isOver).toBe(true);
+    expect(stats.Lifestyle.remaining).toBe(-500);
+  });
+
+  it('detects budget limits excluding empty savings', () => {
+    expect(hasBudgetLimits({ Savings: '10,000' })).toBe(false);
+    expect(hasBudgetLimits({ Food: '5,000' })).toBe(true);
+  });
+
+  it('groups ledger by display date', () => {
+    const expenses = [
+      { id: '2', timestamp: 2, displayDate: '01 May' },
+      { id: '1', timestamp: 1, displayDate: '01 May' },
+      { id: '3', timestamp: 3, displayDate: '02 May' },
+    ];
+    const { sorted, groups } = groupLedgerByDate(expenses);
+    expect(sorted.map((e) => e.id)).toEqual(['3', '2', '1']);
+    expect(groups).toHaveLength(2);
+    expect(groups[0].data).toHaveLength(1);
+    expect(groups[1].data).toHaveLength(2);
+  });
+
+  it('detects rollover income for a month', () => {
+    const expenses = [
+      {
+        id: rolloverTransactionId(2026, 4, 2026, 3),
+        type: 'income',
+        month: 4,
+        year: 2026,
+        amount: '1000',
+        desc: 'Rollover from APRIL',
+      },
+    ];
+    expect(hasRolloverInMonth(expenses, 2026, 4)).toBe(true);
+    expect(hasRolloverInMonth(expenses, 2026, 5)).toBe(false);
+  });
+
+  it('ignores income with rollover-like desc but invalid month name', () => {
+    const expenses = [
+      {
+        id: 'manual-1',
+        type: 'income',
+        month: 4,
+        year: 2026,
+        amount: '1000',
+        desc: 'Rollover from savings',
+      },
+    ];
+    expect(hasRolloverInMonth(expenses, 2026, 4)).toBe(false);
+  });
+
+  it('blocks cc expense delete when balance would go negative', () => {
+    const expenses = [
+      { id: 'a', type: 'expense', method: 'Credit Card', amount: '1000' },
+      { id: 'b', type: 'payment', amount: '1500' },
+    ];
+    expect(wouldCcDeleteCauseNegativeBalance(expenses, expenses[0])).toBe(true);
+    expect(wouldCcDeleteCauseNegativeBalance(expenses, { id: 'x', type: 'expense' })).toBe(false);
+  });
+
+  it('filters month expenses', () => {
+    const expenses = [
+      { month: 4, year: 2026 },
+      { month: 3, year: 2026 },
+      { month: 4, year: 2025 },
+    ];
+    expect(filterMonthExpenses(expenses, 4, 2026)).toHaveLength(1);
+  });
 });
 
 describe('utils', () => {
   it('parses Indian number format', () => {
     expect(cleanNum('1,23,456.78')).toBe(123456.78);
+  });
+
+  it('returns zero for invalid numbers', () => {
+    expect(cleanNum(undefined)).toBe(0);
+    expect(cleanNum('abc')).toBe(0);
+    expect(Number.isNaN(cleanNum('x'))).toBe(false);
   });
 
   it('formats for display', () => {

@@ -66,9 +66,28 @@ export function rolloverTransactionId(targetYear, targetMonthIndex, fromYear, fr
   return `rollover-${targetYear}-${targetMonthIndex}-from-${fromYear}-${fromMonthIndex}`;
 }
 
+/** Coerce Firestore / import values (e.g. month stored as string). */
+export function matchesMonthYear(expense, monthIndex, year) {
+  return Number(expense?.month) === monthIndex && Number(expense?.year) === year;
+}
+
+const ROLLOVER_DESC_LEGACY =
+  /^Rollover from (JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)$/;
+
 export function isRolloverTransaction(expense, targetYear, targetMonthIndex) {
   if (!expense || expense.type !== 'income') return false;
-  if (expense.month !== targetMonthIndex || expense.year !== targetYear) return false;
+  if (!matchesMonthYear(expense, targetMonthIndex, targetYear)) return false;
   if (typeof expense.id === 'string' && expense.id.startsWith('rollover-')) return true;
-  return typeof expense.desc === 'string' && expense.desc.startsWith('Rollover from ');
+  return typeof expense.desc === 'string' && ROLLOVER_DESC_LEGACY.test(expense.desc.trim());
+}
+
+/** Normalize month keys from older JSON exports before writing to Firestore. */
+export function normalizeImportMonthKey(key) {
+  const m = key.match(/^(\d{4})-(\d{1,2})$/);
+  if (!m) return key;
+  const y = Number(m[1]);
+  const p = Number(m[2]);
+  if (p <= 11 && key.length < 7) return formatMonthKey(y, p);
+  if (p >= 1 && p <= 12) return formatMonthKey(y, p - 1);
+  return key;
 }

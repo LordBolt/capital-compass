@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
-import { formatMonthKey } from './utils/monthKeys';
+import { normalizeImportMonthKey } from './utils/monthKeys';
 
 const BATCH_SIZE = 400;
 
@@ -132,14 +132,7 @@ export function useVault(user) {
         const batch = writeBatch(db);
         const chunk = configEntries.slice(i, i + BATCH_SIZE);
         for (const [key, config] of chunk) {
-          let normalized = key;
-          const m = key.match(/^(\d{4})-(\d{1,2})$/);
-          if (m) {
-            const y = Number(m[1]);
-            const p = Number(m[2]);
-            if (p <= 11 && key.length < 7) normalized = formatMonthKey(y, p);
-            else if (p >= 1 && p <= 12) normalized = formatMonthKey(y, p - 1);
-          }
+          const normalized = normalizeImportMonthKey(key);
           batch.set(doc(db, 'users', user.uid, 'monthlyConfigs', normalized), config);
         }
         await batch.commit();
