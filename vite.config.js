@@ -44,7 +44,7 @@ export default defineConfig({
         short_name: 'Capital Compass',
         description: 'Monthly expenses, budgets, and credit card tracking.',
         theme_color: '#0A0E14',
-        background_color: '#F3F0EA',
+        background_color: '#0A0E14',
         display: 'standalone',
         orientation: 'any',
         start_url: '/',

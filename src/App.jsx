@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useHorizontalSwipe } from './hooks/useHorizontalSwipe';
+import { usePullToRefresh } from './hooks/usePullToRefresh';
+import { useSyncBadge } from './hooks/useSyncBadge';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from './firebase';
 import { useVault } from './useVault';
@@ -11,11 +13,13 @@ import { BackStackProvider, useRegisterBackClose } from './context/BackStackCont
 import { fmt } from './utils';
 import { MONTH_NAMES, MONTH_NAMES_UPPER, DEFAULT_PAYMENT_METHOD } from './constants';
 import { rolloverTransactionId } from './utils/monthKeys';
+import { filterAndGroupLedger } from './utils/ledgerFilter';
 import Auth from './Auth';
 import FirebaseSetupScreen from './components/FirebaseSetupScreen';
 import LoadingScreen from './components/LoadingScreen';
 import AppHeader from './components/AppHeader';
 import MonthStepper from './components/MonthStepper';
+import SyncStatusLine from './components/SyncStatusLine';
 import DashboardPanel from './components/DashboardPanel';
 import LedgerPanel from './components/LedgerPanel';
 import BottomNav from './components/BottomNav';
@@ -29,9 +33,25 @@ import MonthlyConfigModal from './MonthlyConfigModal';
 import SettleModal from './SettleModal';
 import PwaPrompts from './components/PwaPrompts';
 import PendingSyncBanner from './components/PendingSyncBanner';
+import PendingSyncFab from './components/PendingSyncFab';
+import FloatingAddButton from './components/FloatingAddButton';
+import PullToRefreshIndicator from './components/PullToRefreshIndicator';
+import YearInsightsModal from './components/YearInsightsModal';
 
 function MainApp() {
   const { toast } = useToast();
+  const notify = useCallback(
+    (message, arg2) => {
+      if (arg2 === undefined) {
+        if (message) toast(message);
+        return;
+      }
+      if (typeof arg2 === 'object') toast(message, arg2);
+      else toast(message, arg2);
+    },
+    [toast],
+  );
+
   const [user, setUser] = useState(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const vault = useVault(user);
@@ -44,7 +64,10 @@ function MainApp() {
   const [editingItem, setEditingItem] = useState(null);
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [showSettleModal, setShowSettleModal] = useState(false);
+  const [showYearInsights, setShowYearInsights] = useState(false);
   const [rolloverConfirm, setRolloverConfirm] = useState(false);
+  const [ledgerSearch, setLedgerSearch] = useState('');
+  const [ledgerFilter, setLedgerFilter] = useState(null);
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
@@ -56,6 +79,14 @@ function MainApp() {
   const finance = useMonthFinance(vault, selectedMonth, selectedYear);
   const mask = useCallback((val) => (isPrivate ? '••••' : val), [isPrivate]);
   const monthLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
+
+  const filteredLedger = useMemo(
+    () =>
+      filterAndGroupLedger(finance.currentMonthExpenses, ledgerSearch, ledgerFilter),
+    [finance.currentMonthExpenses, ledgerSearch, ledgerFilter],
+  );
+
+  useSyncBadge(vault.pendingCount);
 
   useEffect(() => {
     if (!auth) {
@@ -87,6 +118,11 @@ function MainApp() {
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
   }, []);
+
+  useEffect(() => {
+    setLedgerSearch('');
+    setLedgerFilter(null);
+  }, [selectedMonth, selectedYear]);
 
   const onSwipeLeft = useCallback(() => {
     setActiveView((view) => (view === 'home' ? 'ledger' : view));
@@ -136,6 +172,15 @@ function MainApp() {
     setShowTransactionModal(true);
   };
 
+  const applyCategoryFilter = useCallback((category) => {
+    setLedgerFilter({ category });
+    setActiveView('ledger');
+  }, []);
+
+  const clearLedgerFilter = useCallback(() => {
+    setLedgerFilter(null);
+  }, []);
+
   const closeTransactionModal = useCallback(() => {
     setShowTransactionModal(false);
     setEditingItem(null);
@@ -144,30 +189,37 @@ function MainApp() {
   const closeVault = useCallback(() => setShowVault(false), []);
   const closeConfig = useCallback(() => setShowConfigModal(false), []);
   const closeSettle = useCallback(() => setShowSettleModal(false), []);
+  const closeYearInsights = useCallback(() => setShowYearInsights(false), []);
   const closeRolloverConfirm = useCallback(() => setRolloverConfirm(false), []);
 
   useRegisterBackClose(showTransactionModal, closeTransactionModal);
   useRegisterBackClose(showVault, closeVault);
   useRegisterBackClose(showConfigModal, closeConfig);
   useRegisterBackClose(showSettleModal, closeSettle);
+  useRegisterBackClose(showYearInsights, closeYearInsights);
   useRegisterBackClose(rolloverConfirm, closeRolloverConfirm);
 
   const handleRetrySync = useCallback(async () => {
     const { synced, failed } = await vault.retryPendingSync();
     if (synced > 0) {
-      toast(synced === 1 ? '1 change synced' : `${synced} changes synced`);
+      notify(synced === 1 ? '1 change synced' : `${synced} changes synced`);
     }
     if (failed > 0) {
-      toast('Some changes could not sync yet', 'error');
+      notify('Some changes could not sync yet', 'error');
     }
     if (synced === 0 && failed === 0 && vault.pendingCount > 0) {
-      toast('Still offline — try again when connected', 'error');
+      notify('Still offline — try again when connected', 'error');
     }
-  }, [vault, toast]);
+  }, [vault, notify]);
+
+  const pullRefresh = usePullToRefresh({
+    onRefresh: handleRetrySync,
+    enabled: !showTransactionModal && !showVault,
+  });
 
   const executeRollover = async () => {
     if (finance.hasRollover) {
-      toast('Balance already moved for this month', 'error');
+      notify('Balance already moved for this month', 'error');
       throw new Error('Already moved');
     }
     const { prevMonth, prevYear, prevNetSavings } = finance;
@@ -185,16 +237,19 @@ function MainApp() {
         year: selectedYear,
         displayDate: rolloverDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
       });
-      toast(
+      notify(
         result?.queued
           ? 'Saved offline — will sync when you are back online'
           : 'Balance moved to this month',
       );
     } catch (err) {
-      toast(err.message || 'Could not move balance', 'error');
+      notify(err.message || 'Could not move balance', 'error');
       throw err;
     }
   };
+
+  const showLedgerFab =
+    activeView === 'ledger' && !showTransactionModal && !showVault && !showConfigModal;
 
   if (isAuthLoading) return <LoadingScreen message="Loading…" />;
   if (!user) return <Auth />;
@@ -226,8 +281,22 @@ function MainApp() {
         onJumpToday={jumpToToday}
         onJumpToMonth={jumpToMonth}
       />
+      <SyncStatusLine
+        lastSyncAt={vault.lastSyncAt}
+        pendingCount={vault.pendingCount}
+        isOnline={isOnline}
+      />
 
-      <main className="max-w-2xl mx-auto px-4 pb-24 md:pb-10 pt-2">
+      <main
+        className="max-w-2xl mx-auto px-4 pb-24 md:pb-10 pt-2"
+        {...pullRefresh.handlers}
+      >
+        <PullToRefreshIndicator
+          pullDistance={pullRefresh.pullDistance}
+          isRefreshing={pullRefresh.isRefreshing}
+          isTriggered={pullRefresh.isTriggered}
+        />
+
         <DesktopNav active={activeView} onChange={setActiveView} />
 
         <div
@@ -235,38 +304,52 @@ function MainApp() {
           className="animate-fade-up touch-pan-y min-h-[50vh]"
           {...swipeHandlers}
         >
-        {activeView === 'home' ? (
-          <DashboardPanel
-            finance={finance}
-            vault={vault}
-            mask={mask}
-            isPrivate={isPrivate}
-            monthIndex={selectedMonth}
-            year={selectedYear}
-            onOpenConfig={() => setShowConfigModal(true)}
-            onOpenSettle={() => setShowSettleModal(true)}
-            onRollover={() => setRolloverConfirm(true)}
-            onOpenLedger={() => setActiveView('ledger')}
-            onAddEntry={openNewEntry}
-          />
-        ) : (
-          <LedgerPanel
-            groupedLedger={finance.groupedLedger}
-            entryCount={finance.sortedExpenses.length}
-            currency={vault.currency}
-            mask={mask}
-            monthLabel={monthLabel}
-            onEdit={(item) => {
-              setEditingItem(item);
-              setShowTransactionModal(true);
-            }}
-          />
-        )}
+          {activeView === 'home' ? (
+            <DashboardPanel
+              finance={finance}
+              vault={vault}
+              mask={mask}
+              isPrivate={isPrivate}
+              monthIndex={selectedMonth}
+              year={selectedYear}
+              onOpenConfig={() => setShowConfigModal(true)}
+              onOpenSettle={() => setShowSettleModal(true)}
+              onRollover={() => setRolloverConfirm(true)}
+              onOpenLedger={() => setActiveView('ledger')}
+              onAddEntry={openNewEntry}
+              onOpenYearInsights={() => setShowYearInsights(true)}
+              onCategoryFilter={applyCategoryFilter}
+            />
+          ) : (
+            <LedgerPanel
+              groupedLedger={filteredLedger.groups}
+              entryCount={filteredLedger.sorted.length}
+              totalCount={finance.sortedExpenses.length}
+              currency={vault.currency}
+              mask={mask}
+              monthLabel={monthLabel}
+              searchQuery={ledgerSearch}
+              onSearchChange={setLedgerSearch}
+              ledgerFilter={ledgerFilter}
+              onClearFilter={clearLedgerFilter}
+              onEdit={(item) => {
+                setEditingItem(item);
+                setShowTransactionModal(true);
+              }}
+            />
+          )}
         </div>
       </main>
 
       <PwaPrompts />
       <BottomNav active={activeView} onChange={setActiveView} />
+
+      {showLedgerFab && <FloatingAddButton onClick={openNewEntry} />}
+      <PendingSyncFab
+        count={vault.pendingCount}
+        onSync={handleRetrySync}
+        isSyncing={vault.isSyncingPending}
+      />
 
       <VaultModal
         vault={vault}
@@ -274,8 +357,8 @@ function MainApp() {
         onClose={() => setShowVault(false)}
         selectedMonth={selectedMonth}
         selectedYear={selectedYear}
-        onSuccess={(msg) => toast(msg)}
-        onError={(msg) => toast(msg, 'error')}
+        onSuccess={(msg) => notify(msg)}
+        onError={(msg) => notify(msg, 'error')}
       />
       <TransactionModal
         vault={vault}
@@ -284,8 +367,8 @@ function MainApp() {
         editingItem={editingItem}
         selectedMonth={selectedMonth}
         selectedYear={selectedYear}
-        onSuccess={(msg) => toast(msg)}
-        onError={(msg) => toast(msg, 'error')}
+        onSuccess={notify}
+        onError={(msg) => notify(msg, 'error')}
       />
       <MonthlyConfigModal
         vault={vault}
@@ -295,8 +378,8 @@ function MainApp() {
         monthName={MONTH_NAMES[selectedMonth]}
         year={selectedYear}
         selectedMonth={selectedMonth}
-        onSuccess={(msg) => toast(msg || 'Saved')}
-        onError={(msg) => toast(msg, 'error')}
+        onSuccess={(msg) => notify(msg || 'Saved')}
+        onError={(msg) => notify(msg, 'error')}
       />
       <SettleModal
         vault={vault}
@@ -305,8 +388,17 @@ function MainApp() {
         pendingBalance={finance.ccBalance}
         selectedMonth={selectedMonth}
         selectedYear={selectedYear}
-        onSuccess={(msg) => toast(msg || 'Payment recorded')}
-        onError={(msg) => toast(msg, 'error')}
+        onSuccess={(msg) => notify(msg || 'Payment recorded')}
+        onError={(msg) => notify(msg, 'error')}
+      />
+      <YearInsightsModal
+        isOpen={showYearInsights}
+        onClose={closeYearInsights}
+        vault={vault}
+        selectedMonth={selectedMonth}
+        selectedYear={selectedYear}
+        onSelectMonth={jumpToMonth}
+        mask={mask}
       />
 
       <ConfirmDialog

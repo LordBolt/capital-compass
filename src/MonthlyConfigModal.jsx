@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { liveFormat } from './utils';
 import { BUDGET_CATEGORIES } from './constants';
-import { resolveMonthlyConfig } from './utils/monthKeys';
+import { getPrevMonth, resolveMonthlyConfig } from './utils/monthKeys';
 import { useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 
@@ -38,6 +38,20 @@ export default function MonthlyConfigModal({
 
   const handleBudgetChange = (cat, val) => {
     setBudgets((prev) => ({ ...prev, [cat]: liveFormat(val) }));
+  };
+
+  const handleCopyFromPrevMonth = () => {
+    const { monthIndex: prevMonth, year: prevYear } = getPrevMonth(selectedMonth, year);
+    const { config } = resolveMonthlyConfig(vault.monthlyConfigs, prevYear, prevMonth);
+    const loaded = {};
+    BUDGET_CATEGORIES.forEach((cat) => {
+      loaded[cat] = config.budgets?.[cat] ? liveFormat(config.budgets[cat].toString()) : '';
+    });
+    loaded.Savings = config.budgets?.Savings
+      ? liveFormat(config.budgets.Savings.toString())
+      : '';
+    setBudgets(loaded);
+    onSuccess?.('Budget limits copied from last month');
   };
 
   const handleSave = async () => {
@@ -114,6 +128,14 @@ export default function MonthlyConfigModal({
             ))}
           </section>
         </section>
+
+        <button
+          type="button"
+          onClick={handleCopyFromPrevMonth}
+          className="w-full py-3.5 rounded-xl border border-glassBorder text-sm font-semibold text-accent active:bg-fill/40"
+        >
+          Copy budget limits from last month
+        </button>
 
         <button
           type="button"

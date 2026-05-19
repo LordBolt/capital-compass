@@ -1,12 +1,25 @@
 import { useCallback, useRef, useState } from 'react';
 import { signOut } from 'firebase/auth';
-import { Download, Database, Bot, Upload, LogOut, Heart } from 'lucide-react';
+import { Download, Database, Bot, Upload, LogOut, Heart, Share, Smartphone } from 'lucide-react';
 import { auth } from './firebase';
 import { MONTH_NAMES } from './constants';
 import { formatMonthKey, resolveMonthlyConfig } from './utils/monthKeys';
+import { downloadCsv, expensesToCsv } from './utils/exportCsv';
 import { useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 import ConfirmDialog from './components/ConfirmDialog';
+
+function isStandaloneDisplay() {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.navigator.standalone === true
+  );
+}
+
+function isIos() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent);
+}
 
 export default function VaultModal({
   vault,
@@ -53,6 +66,11 @@ export default function VaultModal({
     onSuccess?.('Backup downloaded');
   };
 
+  const handleExportAllCsv = () => {
+    downloadCsv(expensesToCsv(vault.expenses), `CapitalCompass_All_${Date.now()}.csv`);
+    onSuccess?.('CSV downloaded');
+  };
+
   const handleExportMonth = () => {
     const monthKey = formatMonthKey(selectedYear, selectedMonth);
     const monthExpenses = vault.expenses.filter(
@@ -75,6 +93,15 @@ export default function VaultModal({
       `CapitalCompass_${monthKey}.json`,
     );
     onSuccess?.('Month exported');
+  };
+
+  const handleExportMonthCsv = () => {
+    const monthKey = formatMonthKey(selectedYear, selectedMonth);
+    const monthExpenses = vault.expenses.filter(
+      (e) => e.month === selectedMonth && e.year === selectedYear,
+    );
+    downloadCsv(expensesToCsv(monthExpenses), `CapitalCompass_${monthKey}.csv`);
+    onSuccess?.('Month CSV downloaded');
   };
 
   const handleFileUpload = (e) => {
@@ -133,19 +160,32 @@ export default function VaultModal({
   const openFilePicker = () => fileRef.current?.click();
 
   const monthLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
+  const showInstallHelp = !isStandaloneDisplay();
 
   const exportActions = [
     {
       icon: Bot,
-      label: `Export ${monthLabel}`,
+      label: `Export ${monthLabel} (JSON)`,
       sub: 'Transactions plus that month’s income & budget settings',
       onClick: handleExportMonth,
     },
     {
+      icon: Bot,
+      label: `Export ${monthLabel} (CSV)`,
+      sub: 'Spreadsheet-friendly transaction list',
+      onClick: handleExportMonthCsv,
+    },
+    {
       icon: Database,
-      label: 'Full Database Backup',
+      label: 'Full backup (JSON)',
       sub: 'All months, transactions, and configs',
       onClick: handleExportAll,
+    },
+    {
+      icon: Database,
+      label: 'Full export (CSV)',
+      sub: 'All transactions for Excel or Sheets',
+      onClick: handleExportAllCsv,
     },
   ];
 
@@ -156,8 +196,9 @@ export default function VaultModal({
         onClose={onClose}
         title="Data Vault"
         subtitle={`Export & backup · viewing ${monthLabel}`}
+        size="lg"
       >
-        <section className="p-5 md:p-6 space-y-3">
+        <section className="p-5 md:p-6 space-y-3 max-h-[78vh] overflow-y-auto">
           <input
             ref={fileRef}
             type="file"
@@ -165,6 +206,24 @@ export default function VaultModal({
             className="hidden"
             onChange={handleFileUpload}
           />
+
+          {showInstallHelp && (
+            <article className="rounded-xl p-4 border border-accent/25 bg-cardBg">
+              <section className="flex items-start gap-3">
+                <span className="p-2 rounded-lg bg-fill text-accent shrink-0">
+                  {isIos() ? <Share size={20} /> : <Smartphone size={20} />}
+                </span>
+                <section>
+                  <p className="text-sm font-bold text-textMain">Add to Home Screen</p>
+                  <p className="text-xs text-textMuted mt-1 leading-relaxed">
+                    {isIos()
+                      ? 'In Safari: tap Share, then “Add to Home Screen”. Opens full-screen like an app.'
+                      : 'Use your browser menu → Install app, or Add to Home Screen for quick access.'}
+                  </p>
+                </section>
+              </section>
+            </article>
+          )}
 
           {importing && (
             <article className="rounded-xl p-4 border border-accent/25 bg-cardBg">
@@ -185,16 +244,16 @@ export default function VaultModal({
               onClick={onClick}
               className="w-full flex items-center justify-between p-4 rounded-xl border transition-colors text-left bg-cardBg border-glassBorder hover:border-textMuted"
             >
-              <section className="flex items-center gap-3">
-                <span className="p-2 rounded-lg bg-fill text-textMuted">
+              <section className="flex items-center gap-3 min-w-0">
+                <span className="p-2 rounded-lg bg-fill text-textMuted shrink-0">
                   <Icon size={20} />
                 </span>
-                <section>
+                <section className="min-w-0">
                   <p className="text-sm font-bold text-textMain">{label}</p>
                   <p className="text-[10px] font-medium text-textMuted">{sub}</p>
                 </section>
               </section>
-              <Download size={16} className="text-textMuted" />
+              <Download size={16} className="text-textMuted shrink-0" />
             </button>
           ))}
 
@@ -251,8 +310,10 @@ export default function VaultModal({
         }}
         onConfirm={runImport}
         title="Import into cloud vault?"
-        message="Matching expense IDs will be overwritten. Matching month keys will be overwritten. Existing records are not deleted unless they are missing from the file."
+        message="Matching expense IDs will be overwritten. Matching month keys will be overwritten. Existing records are not deleted unless they are missing from the file. Download a backup first if you are unsure."
         confirmLabel="Import"
+        secondaryLabel="Download full backup first"
+        onSecondary={handleExportAll}
       />
     </>
   );

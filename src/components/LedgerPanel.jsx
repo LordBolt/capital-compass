@@ -1,27 +1,61 @@
 import { CAT_COLORS, INCOME_COLORS } from '../constants';
 import { fmt } from '../utils';
+import LedgerToolbar from './LedgerToolbar';
 
 export default function LedgerPanel({
   groupedLedger,
   entryCount,
+  totalCount,
   currency,
   mask,
   onEdit,
   monthLabel,
+  searchQuery,
+  onSearchChange,
+  ledgerFilter,
+  onClearFilter,
 }) {
   return (
     <section className="w-full pb-28 md:pb-8">
-      <header className="mb-5">
+      <header className="mb-2">
         <h2 className="text-xl font-semibold text-textMain">Ledger</h2>
         <p className="text-sm text-textMuted mt-0.5">
           {monthLabel} · {entryCount} {entryCount === 1 ? 'entry' : 'entries'}
+          {totalCount !== entryCount ? ` (of ${totalCount})` : ''}
         </p>
       </header>
 
+      <LedgerToolbar
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
+        filter={ledgerFilter}
+        onClearFilter={onClearFilter}
+        filteredCount={entryCount}
+        totalCount={totalCount}
+      />
+
       {groupedLedger.length === 0 ? (
         <article className="surface-card p-14 text-center">
-          <p className="text-textMuted text-sm">No entries this month.</p>
-          <p className="text-xs text-textSubtle mt-2">Add one from the overview.</p>
+          <p className="text-textMuted text-sm">
+            {searchQuery || ledgerFilter ? 'No matching entries.' : 'No entries this month.'}
+          </p>
+          <p className="text-xs text-textSubtle mt-2">
+            {searchQuery || ledgerFilter
+              ? 'Clear search or filters to see all entries.'
+              : 'Add one from the overview or tap +.'}
+          </p>
+          {(searchQuery || ledgerFilter) && (
+            <button
+              type="button"
+              onClick={() => {
+                onSearchChange('');
+                onClearFilter();
+              }}
+              className="mt-4 text-sm font-semibold text-accent"
+            >
+              Clear filters
+            </button>
+          )}
         </article>
       ) : (
         <section className="space-y-5">

@@ -24,8 +24,13 @@ export function useVault(user) {
   const [syncError, setSyncError] = useState(null);
   const [pendingOps, setPendingOps] = useState([]);
   const [isSyncingPending, setIsSyncingPending] = useState(false);
+  const [lastSyncAt, setLastSyncAt] = useState(null);
 
   const uid = user?.uid;
+
+  const markSynced = useCallback(() => {
+    setLastSyncAt(Date.now());
+  }, []);
 
   useEffect(() => {
     if (!uid) {
@@ -63,6 +68,7 @@ export function useVault(user) {
         const exps = [];
         snapshot.forEach((d) => exps.push(d.data()));
         setExpenses(exps);
+        markSynced();
         if (!expensesReady) {
           expensesReady = true;
           markReady();
@@ -87,6 +93,7 @@ export function useVault(user) {
           configs[d.id] = d.data();
         });
         setMonthlyConfigs(configs);
+        markSynced();
         if (!configsReady) {
           configsReady = true;
           markReady();
@@ -106,7 +113,7 @@ export function useVault(user) {
       unsubExpenses();
       unsubConfigs();
     };
-  }, [user]);
+  }, [user, markSynced]);
 
   const queueWrite = useCallback(
     (op) => {
@@ -215,8 +222,9 @@ export function useVault(user) {
 
     setPendingOps(loadPendingOps(uid));
     setIsSyncingPending(false);
+    if (synced > 0) markSynced();
     return { synced, failed };
-  }, [uid, user, pendingOps]);
+  }, [uid, user, pendingOps, markSynced]);
 
   useEffect(() => {
     if (!uid || pendingOps.length === 0) return undefined;
@@ -284,5 +292,6 @@ export function useVault(user) {
     pendingCount: pendingOps.length,
     retryPendingSync,
     isSyncingPending,
+    lastSyncAt,
   };
 }

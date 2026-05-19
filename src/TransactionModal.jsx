@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Check } from 'lucide-react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { BookmarkPlus, Check } from 'lucide-react';
 import { liveFormat, cleanNum, parseAdjustBy, formatAdjustByInput } from './utils';
 import { wouldCcDeleteCauseNegativeBalance } from './utils/financeMath';
 import {
@@ -15,8 +15,15 @@ import { newExpenseId } from './utils/ids';
 import { useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 import ConfirmDialog from './components/ConfirmDialog';
+import { hapticLight, hapticSuccess } from './utils/haptics';
+import {
+  loadEntryTemplates,
+  removeEntryTemplate,
+  upsertEntryTemplate,
+} from './utils/entryTemplates';
 
 const OFFLINE_SAVED_MSG = 'Saved offline — will sync when you are back online';
+const METHOD_STORAGE_KEY = 'cc-last-payment-method';
 
 const FIELD_LABEL = 'text-[11px] font-bold text-textMuted mb-2 block';
 
@@ -45,7 +52,7 @@ function CategoryList({ categories, colors, value, onChange, disabled }) {
             type="button"
             disabled={disabled}
             onClick={() => onChange(cat)}
-            className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors disabled:opacity-50 ${
+            className={`w-full flex items-center gap-3 px-4 py-4 text-left transition-colors disabled:opacity-50 ${
               selected ? 'bg-fill/40' : 'active:bg-fill/25'
             }`}
           >
@@ -110,6 +117,7 @@ export default function TransactionModal({
   const [adjustBy, setAdjustBy] = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [templates, setTemplates] = useState(() => loadEntryTemplates());
 
   const yyyy = selectedYear;
   const mm = String(selectedMonth + 1).padStart(2, '0');
@@ -143,7 +151,13 @@ export default function TransactionModal({
       setAmount(liveFormat(editingItem.amount.toString()));
       setDesc(editingItem.desc);
       setCategory(editingItem.category);
-      setMethod(editingItem.method || DEFAULT_PAYMENT_METHOD);
+      setMethod(
+        editingItem.method ||
+          (typeof window !== 'undefined'
+            ? localStorage.getItem(METHOD_STORAGE_KEY)
+            : null) ||
+          DEFAULT_PAYMENT_METHOD,
+      );
       const d = new Date(editingItem.timestamp);
       setDateVal(
         `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
@@ -154,7 +168,10 @@ export default function TransactionModal({
       setAmount('');
       setDesc('');
       setCategory('');
-      setMethod(DEFAULT_PAYMENT_METHOD);
+      setMethod(
+        (typeof window !== 'undefined' && localStorage.getItem(METHOD_STORAGE_KEY)) ||
+          DEFAULT_PAYMENT_METHOD,
+      );
       const now = new Date();
       if (now.getMonth() === selectedMonth && now.getFullYear() === selectedYear) {
         setDateVal(`${yyyy}-${mm}-${String(now.getDate()).padStart(2, '0')}`);
@@ -166,6 +183,47 @@ export default function TransactionModal({
   }, [editingItem, isOpen, selectedMonth, selectedYear, maxDateStr, yyyy, mm]);
 
   const closeDeleteConfirm = useCallback(() => setDeleteConfirm(false), []);
+
+  const refreshTemplates = useCallback(() => {
+    setTemplates(loadEntryTemplates());
+  }, []);
+
+  const applyTemplate = useCallback((tpl) => {
+    setType(tpl.type || 'expense');
+    setCategory(tpl.category || '');
+    setDesc(tpl.desc || '');
+    setMethod(tpl.method || DEFAULT_PAYMENT_METHOD);
+    if (tpl.amount) setAmount(liveFormat(String(tpl.amount)));
+    hapticLight();
+  }, []);
+
+  const offerUndoDelete = useCallback(
+    async (snapshot) => {
+      const result = await vault.deleteTransaction(snapshot.id);
+      hapticLight();
+      onClose();
+      onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : 'Transaction deleted', {
+        action: {
+          label: 'Undo',
+          onClick: async () => {
+            try {
+              await vault.logTransaction(snapshot);
+              hapticSuccess();
+              onSuccess?.('Transaction restored');
+            } catch (err) {
+              onError?.(err.message || 'Could not restore');
+            }
+          },
+        },
+      });
+    },
+    [vault, onClose, onSuccess, onError],
+  );
+
+  const canSaveTemplate = useMemo(
+    () => !editingItem && desc.trim() && category,
+    [editingItem, desc, category],
+  );
 
   useRegisterBackClose(isOpen, onClose);
   useRegisterBackClose(deleteConfirm, closeDeleteConfirm);
@@ -184,10 +242,9 @@ export default function TransactionModal({
 
   const executeDelete = async () => {
     if (!validateCcDelete()) return;
+    const snapshot = { ...editingItem };
     try {
-      const result = await vault.deleteTransaction(editingItem.id);
-      onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : 'Transaction deleted');
-      onClose();
+      await offerUndoDelete(snapshot);
     } catch (err) {
       onError?.(err.message || 'Could not delete transaction');
       throw err;
@@ -285,13 +342,19 @@ export default function TransactionModal({
       displayDate: entryDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
     };
 
+    if (isOutflow && method) {
+      localStorage.setItem(METHOD_STORAGE_KEY, method);
+    }
+
     setSaving(true);
     try {
       if (editingItem) {
         const result = await vault.updateTransaction(payload.id, payload);
+        hapticSuccess();
         onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : 'Transaction updated');
       } else {
         const result = await vault.logTransaction(payload);
+        hapticSuccess();
         onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : 'Transaction saved');
       }
       onClose();
@@ -310,6 +373,30 @@ export default function TransactionModal({
         title={editingItem ? 'Edit Entry' : 'New Entry'}
       >
         <section className="p-5 md:p-6 space-y-5 max-h-[85vh] overflow-y-auto">
+          {!editingItem && templates.length > 0 && (
+            <section>
+              <label className={FIELD_LABEL}>Quick templates</label>
+              <section className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+                {templates.map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => applyTemplate(tpl)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      removeEntryTemplate(tpl.id);
+                      refreshTemplates();
+                    }}
+                    className="shrink-0 px-3 py-2.5 rounded-xl border border-glassBorder bg-cardBg text-xs font-semibold text-textMain active:bg-fill/50 max-w-[9rem] truncate"
+                    title="Long-press or right-click to remove"
+                  >
+                    {tpl.label || tpl.desc}
+                  </button>
+                ))}
+              </section>
+            </section>
+          )}
+
           <section className={fieldsLocked ? 'opacity-50 pointer-events-none' : ''}>
             <SegmentRow
               options={ENTRY_TYPES.map(({ id, label }) => ({ id, label }))}
@@ -416,10 +503,32 @@ export default function TransactionModal({
               type="text"
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
-              className="input-field w-full rounded-xl py-3.5 px-4 font-medium"
+              className="input-field w-full rounded-xl py-4 px-4 font-medium text-[15px]"
               placeholder={descPlaceholder}
             />
           </section>
+
+          {canSaveTemplate && (
+            <button
+              type="button"
+              onClick={() => {
+                upsertEntryTemplate({
+                  label: desc.trim().slice(0, 24),
+                  type,
+                  category,
+                  method: isOutflow ? method : DEFAULT_PAYMENT_METHOD,
+                  desc: desc.trim(),
+                  amount: amount.replace(/,/g, ''),
+                });
+                refreshTemplates();
+                onSuccess?.('Saved as template');
+              }}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-dashed border-glassBorder text-sm font-semibold text-textMuted active:bg-fill/30"
+            >
+              <BookmarkPlus size={18} />
+              Save as template
+            </button>
+          )}
 
           {/* Actions */}
           <section className="flex gap-3 pt-1">
@@ -450,7 +559,7 @@ export default function TransactionModal({
         onClose={() => setDeleteConfirm(false)}
         onConfirm={executeDelete}
         title="Delete this transaction?"
-        message="This action cannot be undone."
+        message="You can undo for a few seconds after deleting."
         confirmLabel="Delete"
         danger
       />

@@ -212,7 +212,7 @@
 
 /* New-entry row: amount + date share one height */
 .entry-field-slot {
-  height: 3.75rem;
+  height: 4.25rem;
 }
 
 .entry-field-slot .input-field {
@@ -220,7 +220,7 @@
   box-sizing: border-box;
   padding-top: 0;
   padding-bottom: 0;
-  line-height: 3.75rem;
+  line-height: 4.25rem;
 }
 
 .entry-date-input {

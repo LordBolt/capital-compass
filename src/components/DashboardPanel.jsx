@@ -1,4 +1,4 @@
-import { ChevronDown, Plus, Settings } from 'lucide-react';
+import { BarChart3, ChevronDown, Plus, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { CAT_COLORS, EXPENSE_CATEGORIES, MONTH_NAMES } from '../constants';
 import { fmt } from '../utils';
@@ -21,6 +21,8 @@ export default function DashboardPanel({
   onRollover,
   onOpenLedger,
   onAddEntry,
+  onOpenYearInsights,
+  onCategoryFilter,
 }) {
   const [budgetsOpen, setBudgetsOpen] = useState(true);
   const {
@@ -50,6 +52,15 @@ export default function DashboardPanel({
         totalSpent={totalSpent}
         monthLabel={monthLabel}
       />
+
+      <button
+        type="button"
+        onClick={onOpenYearInsights}
+        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-glassBorder bg-cardBg text-sm font-semibold text-textMain active:bg-fill/40"
+      >
+        <BarChart3 size={18} className="text-accent" />
+        Year insights & trends
+      </button>
 
       <button
         type="button"
@@ -133,7 +144,13 @@ export default function DashboardPanel({
               const stats = categoryStats[cat];
               const capped = Math.max(0, Math.min(stats.percent, 100));
               return (
-                <section key={cat}>
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => onCategoryFilter?.(cat)}
+                  className="w-full text-left rounded-xl -mx-1 px-1 py-1 active:bg-fill/30 transition-colors"
+                  aria-label={`View ${cat} transactions in ledger`}
+                >
                   <section className="flex justify-between items-baseline mb-2">
                     <span className="flex items-center gap-2 text-sm font-semibold text-textMain">
                       <span
@@ -166,8 +183,9 @@ export default function DashboardPanel({
                     {vault.currency}
                     {mask(fmt(stats.spent))} of {vault.currency}
                     {mask(fmt(stats.limit))}
+                    <span className="text-accent ml-1">· View in ledger</span>
                   </p>
-                </section>
+                </button>
               );
             })}
             {!hasBudgets && (

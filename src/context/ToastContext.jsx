@@ -3,6 +3,15 @@ import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 
 const ToastContext = createContext(null);
 
+function parseToastArgs(message, arg2, arg3) {
+  if (typeof arg2 === 'object' && arg2 !== null && !Array.isArray(arg2)) {
+    return { message, type: 'success', duration: 3200, action: null, ...arg2 };
+  }
+  const type = typeof arg2 === 'string' ? arg2 : 'success';
+  const duration = typeof arg3 === 'number' ? arg3 : undefined;
+  return { message, type, duration, action: null };
+}
+
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const timersRef = useRef(new Map());
@@ -25,10 +34,11 @@ export function ToastProvider({ children }) {
   }, []);
 
   const toast = useCallback(
-    (message, type = 'success', duration = 3200) => {
+    (message, arg2, arg3) => {
+      const { message: msg, type, duration, action } = parseToastArgs(message, arg2, arg3);
       const id = Date.now() + Math.random();
-      setToasts((prev) => [...prev, { id, message, type }]);
-      const ms = type === 'error' ? Math.max(duration, 4500) : duration;
+      setToasts((prev) => [...prev, { id, message: msg, type, action }]);
+      const ms = duration ?? (action ? 8000 : type === 'error' ? 4500 : 3200);
       const timer = setTimeout(() => dismiss(id), ms);
       timersRef.current.set(id, timer);
     },
@@ -36,7 +46,7 @@ export function ToastProvider({ children }) {
   );
 
   return (
-    <ToastContext.Provider value={{ toast }}>
+    <ToastContext.Provider value={{ toast, dismiss }}>
       {children}
       <div
         className="fixed left-1/2 -translate-x-1/2 z-[200] flex flex-col gap-2 w-[min(100%,22rem)] px-4 pointer-events-none top-[max(3.75rem,env(safe-area-inset-top,0px))]"
@@ -65,6 +75,18 @@ export function ToastProvider({ children }) {
                 <CheckCircle2 size={20} className="text-success shrink-0 mt-0.5" strokeWidth={2.25} />
               )}
               <p className="text-sm font-semibold flex-1 leading-snug">{t.message}</p>
+              {t.action && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismiss(t.id);
+                    t.action.onClick();
+                  }}
+                  className="shrink-0 text-sm font-bold text-accent px-2 py-0.5"
+                >
+                  {t.action.label}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => dismiss(t.id)}
@@ -86,5 +108,3 @@ export function useToast() {
   if (!ctx) throw new Error('useToast must be used within ToastProvider');
   return ctx;
 }
-
-

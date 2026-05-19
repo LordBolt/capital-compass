@@ -9,6 +9,8 @@ export default function ConfirmDialog({
   title,
   message,
   confirmLabel = 'Confirm',
+  secondaryLabel,
+  onSecondary,
   danger = false,
 }) {
   const [busy, setBusy] = useState(false);
@@ -30,6 +32,16 @@ export default function ConfirmDialog({
     <ModalShell isOpen={isOpen} onClose={onClose} title={title} size="md">
       <section className="p-5 md:p-6 space-y-5">
         <p className="text-sm text-textMuted leading-relaxed">{message}</p>
+        {secondaryLabel && (
+          <button
+            type="button"
+            onClick={() => onSecondary?.()}
+            disabled={busy}
+            className="w-full py-3 rounded-xl border border-accent/30 text-accent font-semibold text-sm active:bg-fill/40 disabled:opacity-50"
+          >
+            {secondaryLabel}
+          </button>
+        )}
         <section className="flex gap-3">
           <button
             type="button"
