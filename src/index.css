@@ -4,30 +4,30 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Dark — compass ink + teal */
+/* Dark — twilight plum (not pure black) */
 :root,
 .dark {
-  --color-bg-deep: #080c12;
-  --color-bg-elevated: #121a26;
-  --color-card: #161f2e;
-  --color-card-hover: #1e2a3c;
-  --color-input: #1a2433;
-  --color-nav: #080c12;
-  --color-border: #2a384c;
-  --color-separator: #1c2838;
-  --color-text: #ebe8e2;
-  --color-text-muted: #94a3b4;
-  --color-text-subtle: #667588;
-  --color-accent: #56c4b0;
-  --color-accent-soft: rgba(86, 196, 176, 0.16);
-  --color-accent-fg: #061210;
-  --color-fill: #1a2433;
-  --color-success: #5fd49a;
-  --color-danger: #e88292;
-  --color-danger-bg: rgba(232, 130, 146, 0.14);
-  --color-warning: #d9b062;
-  --color-overlay: rgba(4, 8, 14, 0.82);
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 28px rgba(0, 0, 0, 0.28);
+  --color-bg-deep: #1e1c2e;
+  --color-bg-elevated: #28263c;
+  --color-card: #302d45;
+  --color-card-hover: #3a3754;
+  --color-input: #35324d;
+  --color-nav: #1e1c2e;
+  --color-border: #4a4568;
+  --color-separator: #383552;
+  --color-text: #eceaf4;
+  --color-text-muted: #a9a3c4;
+  --color-text-subtle: #7d7799;
+  --color-accent: #7dd3c0;
+  --color-accent-soft: rgba(125, 211, 192, 0.2);
+  --color-accent-fg: #1a1828;
+  --color-fill: #35324d;
+  --color-success: #6dd9a8;
+  --color-danger: #f092a8;
+  --color-danger-bg: rgba(240, 146, 168, 0.16);
+  --color-warning: #e8c078;
+  --color-overlay: rgba(20, 18, 36, 0.78);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px rgba(8, 6, 20, 0.45);
 }
 
 /* Light — warm paper + deep teal */
@@ -80,7 +80,8 @@
 
   .dark body {
     background:
-      radial-gradient(ellipse 120% 70% at 50% -15%, rgba(86, 196, 176, 0.1), transparent 55%),
+      radial-gradient(ellipse 110% 65% at 50% -12%, rgba(125, 211, 192, 0.14), transparent 52%),
+      radial-gradient(ellipse 55% 45% at 100% 100%, rgba(124, 111, 230, 0.1), transparent 55%),
       var(--color-bg-deep);
   }
 
@@ -224,9 +225,11 @@
 }
 
 .entry-date-slot {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
 }
 
 .entry-date-input {
@@ -235,7 +238,11 @@
   background-color: var(--color-input);
   color: var(--color-text);
   line-height: 1.25;
+  width: 100%;
   text-align: center;
+  padding-left: 2.25rem;
+  padding-right: 2.25rem;
+  box-sizing: border-box;
 }
 
 .entry-date-input:focus {
@@ -255,6 +262,7 @@
 .entry-date-input::-webkit-datetime-edit,
 .entry-date-input::-webkit-datetime-edit-fields-wrapper {
   padding: 0;
+  margin: 0 auto;
   color: var(--color-text);
   text-align: center;
 }
@@ -262,12 +270,19 @@
 .entry-date-input::-webkit-datetime-edit {
   display: inline-flex;
   justify-content: center;
-  width: 100%;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
 }
 
 .entry-date-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  right: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
   cursor: pointer;
   opacity: 0.55;
+  margin: 0;
   padding: 0.2rem;
 }
 

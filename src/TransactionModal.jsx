@@ -15,7 +15,6 @@ import { newExpenseId } from './utils/ids';
 import { useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 import ConfirmDialog from './components/ConfirmDialog';
-import { hapticLight, hapticSuccess } from './utils/haptics';
 import {
   loadEntryTemplates,
   removeEntryTemplate,
@@ -49,10 +48,39 @@ function entryTypeLabel(type) {
   return labels[type] || type;
 }
 
-function editEntrySummary(item) {
-  const parts = [entryTypeLabel(item.type), item.category];
-  if (item.method && item.type !== 'income') parts.push(item.method);
-  return parts.filter(Boolean).join(' · ');
+function colorForEntryPart(item, part) {
+  if (part === 'type') {
+    if (item.type === 'income') return 'var(--color-success)';
+    if (item.type === 'payment') return 'var(--color-success)';
+    if (item.type === 'reversal') return CAT_COLORS[item.category] || 'var(--color-warning)';
+    return CAT_COLORS[item.category] || 'var(--color-accent)';
+  }
+  if (part === 'category') {
+    if (item.type === 'income') return INCOME_COLORS[item.category] || 'var(--color-success)';
+    if (item.type === 'payment') return 'var(--color-success)';
+    return CAT_COLORS[item.category] || 'var(--color-text-muted)';
+  }
+  return 'var(--color-text-muted)';
+}
+
+function EditEntrySummary({ item }) {
+  return (
+    <p className="text-sm font-semibold flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 px-1 py-2 rounded-xl bg-fill/30">
+      <span style={{ color: colorForEntryPart(item, 'type') }}>{entryTypeLabel(item.type)}</span>
+      <span className="text-textSubtle" aria-hidden>
+        ·
+      </span>
+      <span style={{ color: colorForEntryPart(item, 'category') }}>{item.category}</span>
+      {item.method && item.type !== 'income' && (
+        <>
+          <span className="text-textSubtle" aria-hidden>
+            ·
+          </span>
+          <span style={{ color: colorForEntryPart(item, 'category') }}>{item.method}</span>
+        </>
+      )}
+    </p>
+  );
 }
 
 function CategoryList({ categories, colors, value, onChange, disabled }) {
@@ -209,13 +237,11 @@ export default function TransactionModal({
     setDesc(tpl.desc || '');
     setMethod(tpl.method || DEFAULT_PAYMENT_METHOD);
     if (tpl.amount) setAmount(liveFormat(String(tpl.amount)));
-    hapticLight();
   }, []);
 
   const offerUndoDelete = useCallback(
     async (snapshot) => {
       const result = await vault.deleteTransaction(snapshot.id);
-      hapticLight();
       onClose();
       onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : 'Transaction deleted', {
         action: {
@@ -223,7 +249,6 @@ export default function TransactionModal({
           onClick: async () => {
             try {
               await vault.logTransaction(snapshot);
-              hapticSuccess();
               onSuccess?.('Transaction restored');
             } catch (err) {
               onError?.(err.message || 'Could not restore');
@@ -365,11 +390,9 @@ export default function TransactionModal({
     try {
       if (editingItem) {
         const result = await vault.updateTransaction(payload.id, payload);
-        hapticSuccess();
         onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : 'Transaction updated');
       } else {
         const result = await vault.logTransaction(payload);
-        hapticSuccess();
         onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : 'Transaction saved');
       }
       onClose();
@@ -389,7 +412,7 @@ export default function TransactionModal({
       >
         <section className="space-y-5">
           {editingItem && (
-            <p className="text-sm font-semibold text-textMuted px-1">{editEntrySummary(editingItem)}</p>
+            <EditEntrySummary item={editingItem} />
           )}
 
           {!editingItem && templates.length > 0 && (
@@ -429,7 +452,7 @@ export default function TransactionModal({
             </section>
           )}
 
-          <section className="grid grid-cols-1 md:grid-cols-[1fr_11rem] gap-3">
+          <section className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_11rem] md:gap-3">
             <section className="min-w-0">
               <label className={FIELD_LABEL}>Amount</label>
               <section className="relative entry-field-slot">
