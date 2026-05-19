@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useHorizontalSwipe } from './hooks/useHorizontalSwipe';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from './firebase';
 import { useVault } from './useVault';
@@ -47,6 +48,7 @@ function MainApp() {
 
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
+  const [touchSwipeEnabled, setTouchSwipeEnabled] = useState(false);
 
   const finance = useMonthFinance(vault, selectedMonth, selectedYear);
   const mask = useCallback((val) => (isPrivate ? '••••' : val), [isPrivate]);
@@ -74,6 +76,28 @@ function MainApp() {
       window.removeEventListener('offline', onOffline);
     };
   }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(pointer: coarse)');
+    const sync = () => setTouchSwipeEnabled(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  const onSwipeLeft = useCallback(() => {
+    setActiveView((view) => (view === 'home' ? 'ledger' : view));
+  }, []);
+
+  const onSwipeRight = useCallback(() => {
+    setActiveView((view) => (view === 'ledger' ? 'home' : view));
+  }, []);
+
+  const swipeHandlers = useHorizontalSwipe({
+    enabled: touchSwipeEnabled,
+    onSwipeLeft,
+    onSwipeRight,
+  });
 
   const handlePrevMonth = () => {
     if (selectedMonth === 0) {
@@ -165,7 +189,11 @@ function MainApp() {
       <main className="max-w-2xl mx-auto px-4 pb-24 md:pb-10 pt-2">
         <DesktopNav active={activeView} onChange={setActiveView} />
 
-        <div key={`${activeView}-${selectedMonth}-${selectedYear}`} className="animate-fade-up">
+        <div
+          key={`${activeView}-${selectedMonth}-${selectedYear}`}
+          className="animate-fade-up touch-pan-y min-h-[50vh]"
+          {...swipeHandlers}
+        >
         {activeView === 'home' ? (
           <DashboardPanel
             finance={finance}

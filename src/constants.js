@@ -36,3 +36,47 @@ export const BUDGET_CATEGORIES = EXPENSE_CATEGORIES;
 
 export const PAYMENT_METHODS = ['UPI', 'Credit Card', 'Cash'];
 export const DEFAULT_PAYMENT_METHOD = 'UPI';
+
+/** Default description when a category is picked (new entry). Confirm/edit as needed. */
+export const OUTFLOW_CATEGORY_DESCRIPTIONS = {
+  Fixed: 'Rent, bills, subscriptions',
+  Survival: 'Groceries, essentials',
+  Lifestyle: 'Dining, shopping, fun',
+  Irregular: 'One-offs, repairs, surprises',
+  Savings: 'Savings transfer',
+};
+
+export const REVERSAL_CATEGORY_DESCRIPTIONS = {
+  Fixed: 'Refund – rent, bills',
+  Survival: 'Refund – groceries, essentials',
+  Lifestyle: 'Refund – dining, shopping',
+  Irregular: 'Refund – one-off expense',
+  Savings: 'Refund – savings',
+};
+
+export const INCOME_CATEGORY_DESCRIPTIONS = {
+  Salary: 'Salary',
+  Gift: 'Gift',
+  Refund: 'Refund',
+  Other: 'Other income',
+};
+
+const DESCRIPTION_POOLS_BY_TYPE = {
+  expense: OUTFLOW_CATEGORY_DESCRIPTIONS,
+  reversal: REVERSAL_CATEGORY_DESCRIPTIONS,
+  income: INCOME_CATEGORY_DESCRIPTIONS,
+};
+
+/** Default description text for a category + entry type. */
+export function getDefaultDescriptionForCategory(type, category) {
+  return DESCRIPTION_POOLS_BY_TYPE[type]?.[category] ?? '';
+}
+
+/** True if desc matches any built-in default (used to avoid overwriting custom text). */
+export function isKnownCategoryDescription(type, desc) {
+  const trimmed = (desc ?? '').trim();
+  if (!trimmed) return true;
+  const pool = DESCRIPTION_POOLS_BY_TYPE[type];
+  if (!pool) return false;
+  return Object.values(pool).includes(trimmed);
+}

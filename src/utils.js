@@ -17,3 +17,19 @@ export const liveFormat = (value) => {
   }
   return parts.length > 1 ? intPart + '.' + parts[1] : intPart;
 };
+
+/** Parse optional leading +/- for edit-mode amount adjustment. */
+export const parseAdjustBy = (val) => {
+  const s = String(val ?? '').trim().replace(/,/g, '');
+  if (!s || s === '+' || s === '-') return 0;
+  const n = parseFloat(s.replace(/^\+/, ''));
+  return Number.isFinite(n) ? n : 0;
+};
+
+export const formatAdjustByInput = (value) => {
+  if (!value) return '';
+  const trimmed = value.trimStart();
+  const sign = trimmed.startsWith('-') ? '-' : trimmed.startsWith('+') ? '+' : '';
+  const body = trimmed.replace(/^[+-]/, '');
+  return sign + liveFormat(body);
+};

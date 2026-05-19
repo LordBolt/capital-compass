@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Check } from 'lucide-react';
-import { liveFormat } from './utils';
+import { liveFormat, cleanNum, parseAdjustBy, formatAdjustByInput } from './utils';
 import { wouldCcDeleteCauseNegativeBalance } from './utils/financeMath';
 import {
   CAT_COLORS,
@@ -9,6 +9,8 @@ import {
   INCOME_CATEGORIES,
   PAYMENT_METHODS,
   DEFAULT_PAYMENT_METHOD,
+  getDefaultDescriptionForCategory,
+  isKnownCategoryDescription,
 } from './constants';
 import { newExpenseId } from './utils/ids';
 import ModalShell from './components/ui/ModalShell';
@@ -103,6 +105,7 @@ export default function TransactionModal({
   const [category, setCategory] = useState('');
   const [method, setMethod] = useState(DEFAULT_PAYMENT_METHOD);
   const [dateVal, setDateVal] = useState('');
+  const [adjustBy, setAdjustBy] = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -117,12 +120,29 @@ export default function TransactionModal({
   const activeCategories = isOutflow ? OUTFLOW_CATEGORIES : INCOME_CATEGORIES;
   const activeColors = isOutflow ? CAT_COLORS : INCOME_COLORS;
 
-  const descPlaceholder =
-    type === 'income'
+  const descPlaceholder = category
+    ? getDefaultDescriptionForCategory(type, category)
+    : type === 'income'
       ? 'Salary, gift, bonus…'
       : type === 'reversal'
         ? 'What was refunded?'
         : 'Groceries, rent, bills…';
+
+  const adjustDelta = parseAdjustBy(adjustBy);
+  const adjustedTotal =
+    editingItem && adjustBy.trim()
+      ? cleanNum(amount) + adjustDelta
+      : null;
+
+  const handleCategoryChange = (cat) => {
+    setCategory(cat);
+    if (editingItem) return;
+    const defaultDesc = getDefaultDescriptionForCategory(type, cat);
+    setDesc((current) => {
+      if (!current.trim() || isKnownCategoryDescription(type, current)) return defaultDesc;
+      return current;
+    });
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -136,6 +156,7 @@ export default function TransactionModal({
       setDateVal(
         `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
       );
+      setAdjustBy('');
     } else {
       setType('expense');
       setAmount('');
@@ -148,6 +169,7 @@ export default function TransactionModal({
       } else {
         setDateVal(maxDateStr);
       }
+      setAdjustBy('');
     }
   }, [editingItem, isOpen, selectedMonth, selectedYear, maxDateStr, yyyy, mm]);
 
@@ -224,6 +246,16 @@ export default function TransactionModal({
       return;
     }
 
+    let finalAmount = amount;
+    if (editingItem && adjustBy.trim()) {
+      const total = cleanNum(amount) + adjustDelta;
+      if (total <= 0) {
+        onError?.('Amount after adjustment must be greater than zero');
+        return;
+      }
+      finalAmount = liveFormat(String(total));
+    }
+
     const [inputYear, inputMonth, inputDay] = dateVal.split('-').map(Number);
     const entryDate = new Date(inputYear, inputMonth - 1, inputDay);
     let finalTimestamp = entryDate.getTime();
@@ -246,7 +278,7 @@ export default function TransactionModal({
       ...editingItem,
       id: editingItem?.id || newExpenseId(),
       desc,
-      amount,
+      amount: finalAmount,
       category,
       method: isOutflow ? method : DEFAULT_PAYMENT_METHOD,
       type,
@@ -286,6 +318,9 @@ export default function TransactionModal({
               options={ENTRY_TYPES.map(({ id, label }) => ({ id, label }))}
               value={type}
               onChange={(id) => {
+                setDesc((current) =>
+                  isKnownCategoryDescription(type, current) ? '' : current,
+                );
                 setType(id);
                 setCategory('');
               }}
@@ -327,6 +362,31 @@ export default function TransactionModal({
             </section>
           </section>
 
+          {editingItem && (
+            <section>
+              <label className={FIELD_LABEL}>Adjust by</label>
+              <section className="relative entry-field-slot">
+                <span className="absolute left-4 top-1/2 z-[1] -translate-y-1/2 text-base font-bold text-textMuted pointer-events-none">
+                  {vault.currency}
+                </span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={adjustBy}
+                  onChange={(e) => setAdjustBy(formatAdjustByInput(e.target.value))}
+                  className="input-field w-full rounded-xl pl-10 pr-4 text-lg font-semibold"
+                  placeholder="+500 or -200"
+                />
+              </section>
+              {adjustedTotal != null && (
+                <p className="text-xs text-textMuted mt-2 font-medium">
+                  New total: {vault.currency}
+                  {liveFormat(String(adjustedTotal))}
+                </p>
+              )}
+            </section>
+          )}
+
           {/* Category */}
           <section className={fieldsLocked ? 'opacity-50 pointer-events-none' : ''}>
             <label className={FIELD_LABEL}>Category</label>
@@ -334,7 +394,7 @@ export default function TransactionModal({
               categories={activeCategories}
               colors={activeColors}
               value={category}
-              onChange={setCategory}
+              onChange={handleCategoryChange}
               disabled={fieldsLocked}
             />
           </section>
