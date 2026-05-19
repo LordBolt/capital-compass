@@ -8,7 +8,7 @@ export default function OfflineBanner() {
       role="status"
     >
       <WifiOff size={14} />
-      You are offline. Changes will sync when you are back online.
+      You are offline. Entries save on this device and sync when you are back online.
     </section>
   );
 }

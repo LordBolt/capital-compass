@@ -1,9 +1,17 @@
 import { X } from 'lucide-react';
+import { useBackManualClose } from '../../context/BackStackContext';
 
 export default function ModalShell({ isOpen, onClose, title, subtitle, children, size = 'md' }) {
+  const notifyManualClose = useBackManualClose();
+
   if (!isOpen) return null;
 
   const maxW = size === 'lg' ? 'max-w-lg' : 'max-w-md';
+
+  const handleClose = () => {
+    notifyManualClose();
+    onClose();
+  };
 
   return (
     <div
@@ -12,7 +20,7 @@ export default function ModalShell({ isOpen, onClose, title, subtitle, children,
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div
         className={`w-full ${maxW} rounded-t-2xl md:rounded-2xl border border-glassBorder bg-cardBg shadow-2xl overflow-hidden animate-slide-up`}
@@ -29,7 +37,7 @@ export default function ModalShell({ isOpen, onClose, title, subtitle, children,
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="p-2 -mr-2 rounded-xl text-textMuted hover:text-textMain hover:bg-cardBg transition-colors"
             aria-label="Close"
           >

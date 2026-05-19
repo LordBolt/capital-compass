@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { liveFormat, cleanNum } from './utils';
 import { DEFAULT_PAYMENT_METHOD } from './constants';
 import { newExpenseId } from './utils/ids';
+import { useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 
 export default function SettleModal({
@@ -20,6 +21,8 @@ export default function SettleModal({
   useEffect(() => {
     if (isOpen) setAmount(liveFormat(pendingBalance.toString()));
   }, [isOpen, pendingBalance]);
+
+  useRegisterBackClose(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -50,7 +53,7 @@ export default function SettleModal({
 
     setSaving(true);
     try {
-      await vault.logTransaction({
+      const result = await vault.logTransaction({
         id: newExpenseId(),
         desc: 'Credit Card Bill',
         amount,
@@ -62,7 +65,7 @@ export default function SettleModal({
         year: selectedYear,
         displayDate: settleDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
       });
-      onSuccess?.();
+      onSuccess?.(result?.queued ? 'Saved offline — will sync when you are back online' : undefined);
       onClose();
     } catch (err) {
       onError?.(err.message || 'Could not record payment');

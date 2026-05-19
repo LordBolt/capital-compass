@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { Download, Database, Bot, Upload, LogOut, Heart } from 'lucide-react';
 import { auth } from './firebase';
 import { MONTH_NAMES } from './constants';
 import { formatMonthKey, resolveMonthlyConfig } from './utils/monthKeys';
+import { useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 import ConfirmDialog from './components/ConfirmDialog';
 
@@ -21,6 +22,11 @@ export default function VaultModal({
   const [pendingImport, setPendingImport] = useState(null);
   const [importing, setImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(null);
+
+  const closeImportConfirm = useCallback(() => setImportConfirm(false), []);
+
+  useRegisterBackClose(isOpen, onClose);
+  useRegisterBackClose(importConfirm, closeImportConfirm);
 
   if (!isOpen) return null;
 

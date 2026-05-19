@@ -1,15 +1,39 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
 import { normalizeImportMonthKey } from './utils/monthKeys';
+import {
+  appendPendingOp,
+  loadPendingOps,
+  mergePendingIntoConfigs,
+  mergePendingIntoExpenses,
+  removePendingOp,
+  shouldQueueWrite,
+} from './utils/pendingSyncStorage';
 
 const BATCH_SIZE = 400;
+
+function newQueueId() {
+  return `q-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
 
 export function useVault(user) {
   const [expenses, setExpenses] = useState([]);
   const [monthlyConfigs, setMonthlyConfigs] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [syncError, setSyncError] = useState(null);
+  const [pendingOps, setPendingOps] = useState([]);
+  const [isSyncingPending, setIsSyncingPending] = useState(false);
+
+  const uid = user?.uid;
+
+  useEffect(() => {
+    if (!uid) {
+      setPendingOps([]);
+      return;
+    }
+    setPendingOps(loadPendingOps(uid));
+  }, [uid]);
 
   useEffect(() => {
     if (!user || !db) {
@@ -84,27 +108,126 @@ export function useVault(user) {
     };
   }, [user]);
 
-  const logTransaction = async (expense) => {
-    if (!user || !db) throw new Error('Not signed in');
-    await setDoc(doc(db, 'users', user.uid, 'expenses', String(expense.id)), expense);
-  };
+  const queueWrite = useCallback(
+    (op) => {
+      if (!uid) return;
+      const next = appendPendingOp(uid, { ...op, queueId: newQueueId(), createdAt: Date.now() });
+      setPendingOps(next);
+    },
+    [uid],
+  );
 
-  const updateTransaction = async (id, updatedExpense) => {
-    if (!user || !db) throw new Error('Not signed in');
-    await setDoc(doc(db, 'users', user.uid, 'expenses', String(id)), updatedExpense, {
-      merge: true,
-    });
-  };
+  const writeSet = useCallback(
+    async (collectionName, docId, data, merge = false) => {
+      if (!user || !db) throw new Error('Not signed in');
+      const ref = doc(db, 'users', user.uid, collectionName, String(docId));
+      try {
+        if (merge) {
+          await setDoc(ref, data, { merge: true });
+        } else {
+          await setDoc(ref, data);
+        }
+        return { queued: false };
+      } catch (err) {
+        if (shouldQueueWrite(err)) {
+          queueWrite({ type: 'set', collection: collectionName, docId: String(docId), data, merge });
+          return { queued: true };
+        }
+        throw err;
+      }
+    },
+    [user, queueWrite],
+  );
 
-  const deleteTransaction = async (id) => {
-    if (!user || !db) throw new Error('Not signed in');
-    await deleteDoc(doc(db, 'users', user.uid, 'expenses', String(id)));
-  };
+  const writeDelete = useCallback(
+    async (collectionName, docId) => {
+      if (!user || !db) throw new Error('Not signed in');
+      const ref = doc(db, 'users', user.uid, collectionName, String(docId));
+      try {
+        await deleteDoc(ref);
+        return { queued: false };
+      } catch (err) {
+        if (shouldQueueWrite(err)) {
+          queueWrite({ type: 'delete', collection: collectionName, docId: String(docId) });
+          return { queued: true };
+        }
+        throw err;
+      }
+    },
+    [user, queueWrite],
+  );
 
-  const saveMonthlyConfig = async (monthKey, configData) => {
-    if (!user || !db) throw new Error('Not signed in');
-    await setDoc(doc(db, 'users', user.uid, 'monthlyConfigs', monthKey), configData);
-  };
+  const mergedExpenses = useMemo(
+    () => mergePendingIntoExpenses(expenses, pendingOps),
+    [expenses, pendingOps],
+  );
+
+  const mergedMonthlyConfigs = useMemo(
+    () => mergePendingIntoConfigs(monthlyConfigs, pendingOps),
+    [monthlyConfigs, pendingOps],
+  );
+
+  const logTransaction = useCallback(
+    async (expense) => writeSet('expenses', expense.id, expense, false),
+    [writeSet],
+  );
+
+  const updateTransaction = useCallback(
+    async (id, updatedExpense) => writeSet('expenses', id, updatedExpense, true),
+    [writeSet],
+  );
+
+  const deleteTransaction = useCallback(
+    async (id) => writeDelete('expenses', id),
+    [writeDelete],
+  );
+
+  const saveMonthlyConfig = useCallback(
+    async (monthKey, configData) => writeSet('monthlyConfigs', monthKey, configData, false),
+    [writeSet],
+  );
+
+  const retryPendingSync = useCallback(async () => {
+    if (!uid || !user || !db || pendingOps.length === 0) return { synced: 0, failed: 0 };
+
+    setIsSyncingPending(true);
+    let synced = 0;
+    let failed = 0;
+
+    for (const op of [...pendingOps]) {
+      try {
+        const ref = doc(db, 'users', user.uid, op.collection, op.docId);
+        if (op.type === 'delete') {
+          await deleteDoc(ref);
+        } else if (op.merge) {
+          await setDoc(ref, op.data, { merge: true });
+        } else {
+          await setDoc(ref, op.data);
+        }
+        removePendingOp(uid, op.queueId);
+        synced += 1;
+      } catch (err) {
+        console.error('Pending sync failed:', err);
+        failed += 1;
+        if (shouldQueueWrite(err)) break;
+      }
+    }
+
+    setPendingOps(loadPendingOps(uid));
+    setIsSyncingPending(false);
+    return { synced, failed };
+  }, [uid, user, pendingOps]);
+
+  useEffect(() => {
+    if (!uid || pendingOps.length === 0) return undefined;
+
+    const onOnline = () => {
+      retryPendingSync();
+    };
+
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [uid, pendingOps.length, retryPendingSync]);
 
   const migrateData = async (jsonData, onProgress) => {
     if (!user || !db) return { ok: false, error: 'Not signed in' };
@@ -148,8 +271,8 @@ export function useVault(user) {
   };
 
   return {
-    expenses,
-    monthlyConfigs,
+    expenses: mergedExpenses,
+    monthlyConfigs: mergedMonthlyConfigs,
     logTransaction,
     updateTransaction,
     deleteTransaction,
@@ -158,5 +281,8 @@ export function useVault(user) {
     currency: '₹',
     isLoading,
     syncError,
+    pendingCount: pendingOps.length,
+    retryPendingSync,
+    isSyncingPending,
   };
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Check } from 'lucide-react';
 import { liveFormat, cleanNum, parseAdjustBy, formatAdjustByInput } from './utils';
 import { wouldCcDeleteCauseNegativeBalance } from './utils/financeMath';
@@ -12,8 +12,11 @@ import {
   getDefaultDescriptionForCategory,
 } from './constants';
 import { newExpenseId } from './utils/ids';
+import { useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 import ConfirmDialog from './components/ConfirmDialog';
+
+const OFFLINE_SAVED_MSG = 'Saved offline — will sync when you are back online';
 
 const FIELD_LABEL = 'text-[11px] font-bold text-textMuted mb-2 block';
 
@@ -162,6 +165,11 @@ export default function TransactionModal({
     }
   }, [editingItem, isOpen, selectedMonth, selectedYear, maxDateStr, yyyy, mm]);
 
+  const closeDeleteConfirm = useCallback(() => setDeleteConfirm(false), []);
+
+  useRegisterBackClose(isOpen, onClose);
+  useRegisterBackClose(deleteConfirm, closeDeleteConfirm);
+
   if (!isOpen) return null;
 
   const validateCcDelete = () => {
@@ -177,8 +185,8 @@ export default function TransactionModal({
   const executeDelete = async () => {
     if (!validateCcDelete()) return;
     try {
-      await vault.deleteTransaction(editingItem.id);
-      onSuccess?.('Transaction deleted');
+      const result = await vault.deleteTransaction(editingItem.id);
+      onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : 'Transaction deleted');
       onClose();
     } catch (err) {
       onError?.(err.message || 'Could not delete transaction');
@@ -280,11 +288,11 @@ export default function TransactionModal({
     setSaving(true);
     try {
       if (editingItem) {
-        await vault.updateTransaction(payload.id, payload);
-        onSuccess?.('Transaction updated');
+        const result = await vault.updateTransaction(payload.id, payload);
+        onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : 'Transaction updated');
       } else {
-        await vault.logTransaction(payload);
-        onSuccess?.('Transaction saved');
+        const result = await vault.logTransaction(payload);
+        onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : 'Transaction saved');
       }
       onClose();
     } catch (err) {

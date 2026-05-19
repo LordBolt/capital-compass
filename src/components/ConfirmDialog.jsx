@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRegisterBackClose } from '../context/BackStackContext';
 import ModalShell from './ui/ModalShell';
 
 export default function ConfirmDialog({
@@ -11,6 +12,7 @@ export default function ConfirmDialog({
   danger = false,
 }) {
   const [busy, setBusy] = useState(false);
+  useRegisterBackClose(isOpen, onClose);
 
   const handleConfirm = async () => {
     setBusy(true);

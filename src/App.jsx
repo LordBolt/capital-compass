@@ -7,6 +7,7 @@ import { useMonthFinance } from './hooks/useMonthFinance';
 import { useTheme } from './hooks/useTheme';
 import { usePrivateMode } from './hooks/usePrivateMode';
 import { ToastProvider, useToast } from './context/ToastContext';
+import { BackStackProvider, useRegisterBackClose } from './context/BackStackContext';
 import { fmt } from './utils';
 import { MONTH_NAMES, MONTH_NAMES_UPPER, DEFAULT_PAYMENT_METHOD } from './constants';
 import { rolloverTransactionId } from './utils/monthKeys';
@@ -26,7 +27,8 @@ import VaultModal from './VaultModal';
 import TransactionModal from './TransactionModal';
 import MonthlyConfigModal from './MonthlyConfigModal';
 import SettleModal from './SettleModal';
-import PwaUpdatePrompt from './components/PwaUpdatePrompt';
+import PwaPrompts from './components/PwaPrompts';
+import PendingSyncBanner from './components/PendingSyncBanner';
 
 function MainApp() {
   const { toast } = useToast();
@@ -134,6 +136,35 @@ function MainApp() {
     setShowTransactionModal(true);
   };
 
+  const closeTransactionModal = useCallback(() => {
+    setShowTransactionModal(false);
+    setEditingItem(null);
+  }, []);
+
+  const closeVault = useCallback(() => setShowVault(false), []);
+  const closeConfig = useCallback(() => setShowConfigModal(false), []);
+  const closeSettle = useCallback(() => setShowSettleModal(false), []);
+  const closeRolloverConfirm = useCallback(() => setRolloverConfirm(false), []);
+
+  useRegisterBackClose(showTransactionModal, closeTransactionModal);
+  useRegisterBackClose(showVault, closeVault);
+  useRegisterBackClose(showConfigModal, closeConfig);
+  useRegisterBackClose(showSettleModal, closeSettle);
+  useRegisterBackClose(rolloverConfirm, closeRolloverConfirm);
+
+  const handleRetrySync = useCallback(async () => {
+    const { synced, failed } = await vault.retryPendingSync();
+    if (synced > 0) {
+      toast(synced === 1 ? '1 change synced' : `${synced} changes synced`);
+    }
+    if (failed > 0) {
+      toast('Some changes could not sync yet', 'error');
+    }
+    if (synced === 0 && failed === 0 && vault.pendingCount > 0) {
+      toast('Still offline — try again when connected', 'error');
+    }
+  }, [vault, toast]);
+
   const executeRollover = async () => {
     if (finance.hasRollover) {
       toast('Balance already moved for this month', 'error');
@@ -142,7 +173,7 @@ function MainApp() {
     const { prevMonth, prevYear, prevNetSavings } = finance;
     const rolloverDate = new Date(selectedYear, selectedMonth, 1, 9, 0, 0);
     try {
-      await vault.logTransaction({
+      const result = await vault.logTransaction({
         id: rolloverTransactionId(selectedYear, selectedMonth, prevYear, prevMonth),
         desc: `Rollover from ${MONTH_NAMES_UPPER[prevMonth]}`,
         amount: prevNetSavings.toString(),
@@ -154,7 +185,11 @@ function MainApp() {
         year: selectedYear,
         displayDate: rolloverDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
       });
-      toast('Balance moved to this month');
+      toast(
+        result?.queued
+          ? 'Saved offline — will sync when you are back online'
+          : 'Balance moved to this month',
+      );
     } catch (err) {
       toast(err.message || 'Could not move balance', 'error');
       throw err;
@@ -168,6 +203,11 @@ function MainApp() {
   return (
     <section className="min-h-screen bg-bgDeep text-textMain font-sans">
       {!isOnline && <OfflineBanner />}
+      <PendingSyncBanner
+        count={vault.pendingCount}
+        onRetry={handleRetrySync}
+        isRetrying={vault.isSyncingPending}
+      />
       <SyncErrorBanner message={vault.syncError} />
 
       <AppHeader
@@ -225,7 +265,7 @@ function MainApp() {
         </div>
       </main>
 
-      <PwaUpdatePrompt />
+      <PwaPrompts />
       <BottomNav active={activeView} onChange={setActiveView} />
 
       <VaultModal
@@ -240,7 +280,7 @@ function MainApp() {
       <TransactionModal
         vault={vault}
         isOpen={showTransactionModal}
-        onClose={() => setShowTransactionModal(false)}
+        onClose={closeTransactionModal}
         editingItem={editingItem}
         selectedMonth={selectedMonth}
         selectedYear={selectedYear}
@@ -255,7 +295,7 @@ function MainApp() {
         monthName={MONTH_NAMES[selectedMonth]}
         year={selectedYear}
         selectedMonth={selectedMonth}
-        onSuccess={() => toast('Saved')}
+        onSuccess={(msg) => toast(msg || 'Saved')}
         onError={(msg) => toast(msg, 'error')}
       />
       <SettleModal
@@ -265,7 +305,7 @@ function MainApp() {
         pendingBalance={finance.ccBalance}
         selectedMonth={selectedMonth}
         selectedYear={selectedYear}
-        onSuccess={() => toast('Payment recorded')}
+        onSuccess={(msg) => toast(msg || 'Payment recorded')}
         onError={(msg) => toast(msg, 'error')}
       />
 
@@ -288,7 +328,9 @@ export default function App() {
 
   return (
     <ToastProvider>
-      <MainApp />
+      <BackStackProvider>
+        <MainApp />
+      </BackStackProvider>
     </ToastProvider>
   );
 }

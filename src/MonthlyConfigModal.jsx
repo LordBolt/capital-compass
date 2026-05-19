@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { liveFormat } from './utils';
 import { BUDGET_CATEGORIES } from './constants';
 import { resolveMonthlyConfig } from './utils/monthKeys';
+import { useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 
 export default function MonthlyConfigModal({
@@ -31,6 +32,8 @@ export default function MonthlyConfigModal({
     setBudgets(loaded);
   }, [isOpen, selectedMonth, year, vault.monthlyConfigs]);
 
+  useRegisterBackClose(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const handleBudgetChange = (cat, val) => {
@@ -47,8 +50,8 @@ export default function MonthlyConfigModal({
     });
     setSaving(true);
     try {
-      await vault.saveMonthlyConfig(monthKey, payload);
-      onSuccess?.();
+      const result = await vault.saveMonthlyConfig(monthKey, payload);
+      onSuccess?.(result?.queued ? 'Saved offline — will sync when you are back online' : undefined);
       onClose();
     } catch (err) {
       onError?.(err.message || 'Could not save configuration');
