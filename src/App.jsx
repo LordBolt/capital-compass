@@ -26,6 +26,7 @@ import VaultModal from './VaultModal';
 import TransactionModal from './TransactionModal';
 import MonthlyConfigModal from './MonthlyConfigModal';
 import SettleModal from './SettleModal';
+import PwaUpdatePrompt from './components/PwaUpdatePrompt';
 
 function MainApp() {
   const { toast } = useToast();
@@ -224,6 +225,7 @@ function MainApp() {
         </div>
       </main>
 
+      <PwaUpdatePrompt />
       <BottomNav active={activeView} onChange={setActiveView} />
 
       <VaultModal

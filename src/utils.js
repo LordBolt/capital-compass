@@ -26,10 +26,11 @@ export const parseAdjustBy = (val) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+/** Edit-mode adjust field: optional leading minus only (Android numeric keyboards omit +). */
 export const formatAdjustByInput = (value) => {
   if (!value) return '';
   const trimmed = value.trimStart();
-  const sign = trimmed.startsWith('-') ? '-' : trimmed.startsWith('+') ? '+' : '';
-  const body = trimmed.replace(/^[+-]/, '');
+  const sign = trimmed.startsWith('-') ? '-' : '';
+  const body = trimmed.replace(/^[-+]/, '');
   return sign + liveFormat(body);
 };

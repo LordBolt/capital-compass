@@ -10,7 +10,6 @@ import {
   PAYMENT_METHODS,
   DEFAULT_PAYMENT_METHOD,
   getDefaultDescriptionForCategory,
-  isKnownCategoryDescription,
 } from './constants';
 import { newExpenseId } from './utils/ids';
 import ModalShell from './components/ui/ModalShell';
@@ -133,16 +132,6 @@ export default function TransactionModal({
     editingItem && adjustBy.trim()
       ? cleanNum(amount) + adjustDelta
       : null;
-
-  const handleCategoryChange = (cat) => {
-    setCategory(cat);
-    if (editingItem) return;
-    const defaultDesc = getDefaultDescriptionForCategory(type, cat);
-    setDesc((current) => {
-      if (!current.trim() || isKnownCategoryDescription(type, current)) return defaultDesc;
-      return current;
-    });
-  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -318,9 +307,6 @@ export default function TransactionModal({
               options={ENTRY_TYPES.map(({ id, label }) => ({ id, label }))}
               value={type}
               onChange={(id) => {
-                setDesc((current) =>
-                  isKnownCategoryDescription(type, current) ? '' : current,
-                );
                 setType(id);
                 setCategory('');
               }}
@@ -375,7 +361,7 @@ export default function TransactionModal({
                   value={adjustBy}
                   onChange={(e) => setAdjustBy(formatAdjustByInput(e.target.value))}
                   className="input-field w-full rounded-xl pl-10 pr-4 text-lg font-semibold"
-                  placeholder="+500 or -200"
+                  placeholder="500 adds, −200 subtracts"
                 />
               </section>
               {adjustedTotal != null && (
@@ -384,6 +370,9 @@ export default function TransactionModal({
                   {liveFormat(String(adjustedTotal))}
                 </p>
               )}
+              <p className="text-[11px] text-textMuted mt-1.5">
+                Type an amount to add; start with − to subtract. No + needed.
+              </p>
             </section>
           )}
 
@@ -394,7 +383,7 @@ export default function TransactionModal({
               categories={activeCategories}
               colors={activeColors}
               value={category}
-              onChange={handleCategoryChange}
+              onChange={setCategory}
               disabled={fieldsLocked}
             />
           </section>
