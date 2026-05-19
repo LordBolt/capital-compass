@@ -29,7 +29,7 @@ Personal finance PWA for monthly spending, budgets, and credit card tracking. Si
 
 ### Month setup
 
-Open **Month Setup** from the overview (gear on the budget section). Set **Base Income** and **Category Limits**, then **Save Configuration**. **Copy from Last Month** fills income and limits from the previous month (last month’s income is shown as a hint). Modals are centered on screen with scrollable content.
+Open **Month Setup** from the overview (gear on the budget section). Set **Base Income** and **Category Limits**, then **Save Configuration**. **Total Allocated** updates live as you type (includes Savings); turns red if it exceeds income. **Copy from Last Month** fills income and limits from the previous month (last month’s income is shown as a hint). Modals are centered on screen with scrollable content.
 
 ### Edit entry
 
@@ -53,7 +53,7 @@ While online, Firestore keeps data live via listeners. When a write fails (offli
 
 ### Savings rollover
 
-If last month had positive net savings, a **Move Here** banner appears. Tap **X** to dismiss for that month only; it can show again on other months. Dismissing does not move the balance.
+If last month had positive net savings, a **Move Here** banner appears. Tap **X** to dismiss for **that month only** — switch to another month and the banner can appear there if that month also has savings to import. Dismissing does not move the balance. The same month stays dismissed until you clear site data or remove `cc-rollover-dismissed` in localStorage.
 
 ### Quick templates
 
@@ -171,7 +171,7 @@ firebase.json                  Firebase CLI config
 | Expenses, month configs | Firestore (`users/{uid}/…`) |
 | Pending offline writes | `localStorage` (per uid, this device) |
 | Entry templates | `localStorage` (this device only) |
-| Rollover banner dismissed | `localStorage` (per month) |
+| Rollover banner dismissed | `localStorage` (`cc-rollover-dismissed` JSON list per month) |
 | Theme, private mode, last payment method | `localStorage` |
 
 ## Security notes

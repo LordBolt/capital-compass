@@ -13,6 +13,11 @@ import { fmt } from './utils';
 import { MONTH_NAMES, MONTH_NAMES_UPPER, DEFAULT_PAYMENT_METHOD } from './constants';
 import { rolloverTransactionId } from './utils/monthKeys';
 import { filterAndGroupLedger } from './utils/ledgerFilter';
+import {
+  dismissRolloverForMonth,
+  isRolloverDismissed,
+  loadDismissedRollovers,
+} from './utils/rolloverDismiss';
 import Auth from './Auth';
 import FirebaseSetupScreen from './components/FirebaseSetupScreen';
 import LoadingScreen from './components/LoadingScreen';
@@ -72,10 +77,23 @@ function MainApp() {
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
   const [touchSwipeEnabled, setTouchSwipeEnabled] = useState(false);
+  const [dismissedRollovers, setDismissedRollovers] = useState(() => loadDismissedRollovers());
 
   const finance = useMonthFinance(vault, selectedMonth, selectedYear);
   const mask = useCallback((val) => (isPrivate ? '••••' : val), [isPrivate]);
   const monthLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
+
+  const rolloverBannerDismissed = isRolloverDismissed(
+    dismissedRollovers,
+    selectedYear,
+    selectedMonth,
+  );
+
+  const handleDismissRollover = useCallback(() => {
+    setDismissedRollovers((prev) =>
+      dismissRolloverForMonth(prev, selectedYear, selectedMonth),
+    );
+  }, [selectedYear, selectedMonth]);
 
   const filteredLedger = useMemo(
     () =>
@@ -298,6 +316,8 @@ function MainApp() {
               isPrivate={isPrivate}
               monthIndex={selectedMonth}
               year={selectedYear}
+              rolloverDismissed={rolloverBannerDismissed}
+              onDismissRollover={handleDismissRollover}
               onOpenConfig={() => setShowConfigModal(true)}
               onOpenSettle={() => setShowSettleModal(true)}
               onRollover={() => setRolloverConfirm(true)}

@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
-import { liveFormat } from './utils';
+import { liveFormat, cleanNum, fmt } from './utils';
 import { BUDGET_CATEGORIES, MONTH_NAMES } from './constants';
 import { getPrevMonth, resolveMonthlyConfig } from './utils/monthKeys';
-import { hasBudgetLimits } from './utils/financeMath';
+import { calcTotalAllocated } from './utils/financeMath';
 import { useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 
@@ -20,11 +20,6 @@ export default function MonthlyConfigModal({
   const [saving, setSaving] = useState(false);
   const [income, setIncome] = useState('');
   const [budgets, setBudgets] = useState({});
-
-  const monthHasBudgets = useMemo(() => {
-    const { config } = resolveMonthlyConfig(vault.monthlyConfigs, year, selectedMonth);
-    return hasBudgetLimits(config.budgets || {});
-  }, [vault.monthlyConfigs, year, selectedMonth]);
 
   const prevMonthConfig = useMemo(() => {
     const { monthIndex: prevMonth, year: prevYear } = getPrevMonth(selectedMonth, year);
@@ -49,6 +44,17 @@ export default function MonthlyConfigModal({
   }, [isOpen, selectedMonth, year, vault.monthlyConfigs]);
 
   useRegisterBackClose(isOpen, onClose);
+
+  const totalAllocated = useMemo(() => {
+    const parsed = {};
+    Object.entries(budgets).forEach(([cat, val]) => {
+      parsed[cat] = (val || '').replace(/,/g, '');
+    });
+    return calcTotalAllocated(parsed);
+  }, [budgets]);
+
+  const incomeNum = cleanNum((income || '').replace(/,/g, ''));
+  const overIncome = incomeNum > 0 && totalAllocated > incomeNum;
 
   if (!isOpen) return null;
 
@@ -129,9 +135,30 @@ export default function MonthlyConfigModal({
         </section>
 
         <section>
-          <p className="text-[11px] font-bold tracking-widest text-textMuted mb-4">
-            Category Limits
-          </p>
+          <section className="flex items-end justify-between gap-3 mb-4">
+            <p className="text-[11px] font-bold tracking-widest text-textMuted">
+              Category Limits
+            </p>
+            <section className="text-right shrink-0">
+              <p className="text-[10px] font-bold text-textMuted uppercase tracking-wide">
+                Total Allocated
+              </p>
+              <p
+                className={`money-display text-base font-bold tabular-nums ${
+                  overIncome ? 'text-danger' : 'text-textMain'
+                }`}
+              >
+                {vault.currency}
+                {fmt(totalAllocated)}
+              </p>
+              {incomeNum > 0 && (
+                <p className="text-[10px] text-textMuted mt-0.5 tabular-nums">
+                  of {vault.currency}
+                  {fmt(incomeNum)} income
+                </p>
+              )}
+            </section>
+          </section>
           <section className="space-y-3">
             {allCategories.map((cat) => (
               <section key={cat} className="flex items-center gap-3">

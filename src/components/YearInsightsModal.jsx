@@ -24,6 +24,20 @@ function formatNetLine(currency, mask, net) {
   return `${prefix}${currency}${amount}`;
 }
 
+function HighlightCard({ label, monthName, value, valueClassName }) {
+  return (
+    <article className="surface-card p-3.5 min-h-[5.25rem] flex flex-col">
+      <p className="text-xs font-bold text-textMuted uppercase tracking-wide">{label}</p>
+      <section className="mt-auto pt-3 flex items-end justify-between gap-3 w-full">
+        <p className="text-sm font-semibold text-textMain">{monthName}</p>
+        <p className={`money-display text-base font-semibold tabular-nums text-right shrink-0 ${valueClassName}`}>
+          {value}
+        </p>
+      </section>
+    </article>
+  );
+}
+
 export default function YearInsightsModal({
   isOpen,
   onClose,
@@ -116,27 +130,20 @@ export default function YearInsightsModal({
             <p className={SECTION_LABEL}>Highlights</p>
             <section className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {highlights.best && (
-                <article className="surface-card p-3.5">
-                  <p className="text-xs text-textMuted">Best Savings</p>
-                  <p className="text-sm font-semibold text-textMain mt-0.5">
-                    {MONTH_NAMES[highlights.best.monthIndex]}
-                  </p>
-                  <p className={`money-display text-base font-semibold mt-1 ${netSavingsClass(highlights.best.netSavings)}`}>
-                    {formatNetLine(vault.currency, mask, highlights.best.netSavings)}
-                  </p>
-                </article>
+                <HighlightCard
+                  label="Best Savings"
+                  monthName={MONTH_NAMES[highlights.best.monthIndex]}
+                  value={formatNetLine(vault.currency, mask, highlights.best.netSavings)}
+                  valueClassName={netSavingsClass(highlights.best.netSavings)}
+                />
               )}
               {highlights.heaviest && highlights.heaviest.totalSpent > 0 && (
-                <article className="surface-card p-3.5">
-                  <p className="text-xs text-textMuted">Most Spent</p>
-                  <p className="text-sm font-semibold text-textMain mt-0.5">
-                    {MONTH_NAMES[highlights.heaviest.monthIndex]}
-                  </p>
-                  <p className="money-display text-base font-semibold mt-1 text-textMain">
-                    {vault.currency}
-                    {mask(fmt(highlights.heaviest.totalSpent))}
-                  </p>
-                </article>
+                <HighlightCard
+                  label="Most Spent"
+                  monthName={MONTH_NAMES[highlights.heaviest.monthIndex]}
+                  value={`${vault.currency}${mask(fmt(highlights.heaviest.totalSpent))}`}
+                  valueClassName="text-textMain"
+                />
               )}
             </section>
             <p className="text-xs text-textMuted">
