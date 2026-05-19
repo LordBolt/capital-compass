@@ -50,11 +50,11 @@ export default function YearInsightsModal({
     <ModalShell
       isOpen={isOpen}
       onClose={onClose}
-      title="Year at a glance"
-      subtitle="Net savings by month · tap a month to open it"
+      title="Year at a Glance"
+      subtitle="Net savings by month — tap a month to open it"
       size="lg"
     >
-      <section className="p-5 md:p-6 space-y-6 max-h-[78vh] overflow-y-auto">
+      <section className="space-y-6">
         <section className="flex items-center justify-between">
           <button
             type="button"

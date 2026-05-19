@@ -39,6 +39,22 @@ function saveButtonClass(type) {
   return 'btn-contrast';
 }
 
+function entryTypeLabel(type) {
+  const labels = {
+    expense: 'Out',
+    income: 'In',
+    reversal: 'Refund',
+    payment: 'Card payment',
+  };
+  return labels[type] || type;
+}
+
+function editEntrySummary(item) {
+  const parts = [entryTypeLabel(item.type), item.category];
+  if (item.method && item.type !== 'income') parts.push(item.method);
+  return parts.filter(Boolean).join(' · ');
+}
+
 function CategoryList({ categories, colors, value, onChange, disabled }) {
   return (
     <section className="surface-grouped divide-y divide-[var(--color-border)]">
@@ -126,7 +142,6 @@ export default function TransactionModal({
   const maxDateStr = `${yyyy}-${mm}-${String(lastDay).padStart(2, '0')}`;
 
   const isOutflow = type === 'expense' || type === 'reversal';
-  const fieldsLocked = Boolean(editingItem);
   const activeCategories = isOutflow ? OUTFLOW_CATEGORIES : INCOME_CATEGORIES;
   const activeColors = isOutflow ? CAT_COLORS : INCOME_COLORS;
 
@@ -259,8 +274,8 @@ export default function TransactionModal({
   if (editingItem?.type === 'payment') {
     return (
       <>
-        <ModalShell isOpen={isOpen} onClose={onClose} title="Settlement Locked">
-          <section className="p-5 md:p-6 space-y-5">
+        <ModalShell isOpen={isOpen} onClose={onClose} title="Settlement locked">
+          <section className="space-y-5">
             <article className="rounded-xl p-5 border border-danger/30 bg-cardBg text-center text-sm text-textMuted">
               Settlements protect balance calculations and cannot be edited. Delete and create a new one if needed.
             </article>
@@ -370,9 +385,13 @@ export default function TransactionModal({
       <ModalShell
         isOpen={isOpen}
         onClose={onClose}
-        title={editingItem ? 'Edit Entry' : 'New Entry'}
+        title={editingItem ? 'Edit entry' : 'New entry'}
       >
-        <section className="p-5 md:p-6 space-y-5 max-h-[85vh] overflow-y-auto">
+        <section className="space-y-5">
+          {editingItem && (
+            <p className="text-sm font-semibold text-textMuted px-1">{editEntrySummary(editingItem)}</p>
+          )}
+
           {!editingItem && templates.length > 0 && (
             <section>
               <label className={FIELD_LABEL}>Quick templates</label>
@@ -388,7 +407,7 @@ export default function TransactionModal({
                       refreshTemplates();
                     }}
                     className="shrink-0 px-3 py-2.5 rounded-xl border border-glassBorder bg-cardBg text-xs font-semibold text-textMain active:bg-fill/50 max-w-[9rem] truncate"
-                    title="Long-press or right-click to remove"
+                    title="Long-press to remove"
                   >
                     {tpl.label || tpl.desc}
                   </button>
@@ -397,20 +416,20 @@ export default function TransactionModal({
             </section>
           )}
 
-          <section className={fieldsLocked ? 'opacity-50 pointer-events-none' : ''}>
-            <SegmentRow
-              options={ENTRY_TYPES.map(({ id, label }) => ({ id, label }))}
-              value={type}
-              onChange={(id) => {
-                setType(id);
-                setCategory('');
-              }}
-              disabled={fieldsLocked}
-            />
-          </section>
+          {!editingItem && (
+            <section>
+              <SegmentRow
+                options={ENTRY_TYPES.map(({ id, label }) => ({ id, label }))}
+                value={type}
+                onChange={(id) => {
+                  setType(id);
+                  setCategory('');
+                }}
+              />
+            </section>
+          )}
 
-          {/* Amount + date */}
-          <section className="grid grid-cols-1 sm:grid-cols-[1fr_10.5rem] gap-3">
+          <section className="grid grid-cols-1 md:grid-cols-[1fr_11rem] gap-3">
             <section className="min-w-0">
               <label className={FIELD_LABEL}>Amount</label>
               <section className="relative entry-field-slot">
@@ -430,7 +449,7 @@ export default function TransactionModal({
             </section>
             <section className="min-w-0">
               <label className={FIELD_LABEL}>Date</label>
-              <section className="entry-field-slot">
+              <section className="entry-field-slot entry-date-slot">
                 <input
                   type="date"
                   value={dateVal}
@@ -471,29 +490,29 @@ export default function TransactionModal({
             </section>
           )}
 
-          {/* Category */}
-          <section className={fieldsLocked ? 'opacity-50 pointer-events-none' : ''}>
-            <label className={FIELD_LABEL}>Category</label>
-            <CategoryList
-              categories={activeCategories}
-              colors={activeColors}
-              value={category}
-              onChange={setCategory}
-              disabled={fieldsLocked}
-            />
-          </section>
+          {!editingItem && (
+            <>
+              <section>
+                <label className={FIELD_LABEL}>Category</label>
+                <CategoryList
+                  categories={activeCategories}
+                  colors={activeColors}
+                  value={category}
+                  onChange={setCategory}
+                />
+              </section>
 
-          {/* Payment method — only for outflows */}
-          {isOutflow && (
-            <section className={fieldsLocked ? 'opacity-50 pointer-events-none' : ''}>
-              <label className={FIELD_LABEL}>Paid Via</label>
-              <SegmentRow
-                options={PAYMENT_METHODS.map((pm) => ({ id: pm, label: pm }))}
-                value={method}
-                onChange={setMethod}
-                disabled={fieldsLocked}
-              />
-            </section>
+              {isOutflow && (
+                <section>
+                  <label className={FIELD_LABEL}>Payment method</label>
+                  <SegmentRow
+                    options={PAYMENT_METHODS.map((pm) => ({ id: pm, label: pm }))}
+                    value={method}
+                    onChange={setMethod}
+                  />
+                </section>
+              )}
+            </>
           )}
 
           {/* Description */}

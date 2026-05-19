@@ -42,7 +42,7 @@ export default function LedgerPanel({
           <p className="text-xs text-textSubtle mt-2">
             {searchQuery || ledgerFilter
               ? 'Clear search or filters to see all entries.'
-              : 'Add one from the overview or tap +.'}
+              : 'Tap + below to add one.'}
           </p>
           {(searchQuery || ledgerFilter) && (
             <button

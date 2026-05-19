@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useHorizontalSwipe } from './hooks/useHorizontalSwipe';
-import { usePullToRefresh } from './hooks/usePullToRefresh';
 import { useSyncBadge } from './hooks/useSyncBadge';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from './firebase';
@@ -33,9 +32,7 @@ import MonthlyConfigModal from './MonthlyConfigModal';
 import SettleModal from './SettleModal';
 import PwaPrompts from './components/PwaPrompts';
 import PendingSyncBanner from './components/PendingSyncBanner';
-import PendingSyncFab from './components/PendingSyncFab';
 import FloatingAddButton from './components/FloatingAddButton';
-import PullToRefreshIndicator from './components/PullToRefreshIndicator';
 import YearInsightsModal from './components/YearInsightsModal';
 
 function MainApp() {
@@ -212,11 +209,6 @@ function MainApp() {
     }
   }, [vault, notify]);
 
-  const pullRefresh = usePullToRefresh({
-    onRefresh: handleRetrySync,
-    enabled: !showTransactionModal && !showVault,
-  });
-
   const executeRollover = async () => {
     if (finance.hasRollover) {
       notify('Balance already moved for this month', 'error');
@@ -248,8 +240,8 @@ function MainApp() {
     }
   };
 
-  const showLedgerFab =
-    activeView === 'ledger' && !showTransactionModal && !showVault && !showConfigModal;
+  const showFab =
+    !showTransactionModal && !showVault && !showConfigModal && !showSettleModal;
 
   if (isAuthLoading) return <LoadingScreen message="Loading…" />;
   if (!user) return <Auth />;
@@ -285,19 +277,12 @@ function MainApp() {
         lastSyncAt={vault.lastSyncAt}
         pendingCount={vault.pendingCount}
         isOnline={isOnline}
+        onSync={handleRetrySync}
+        isSyncing={vault.isSyncingPending}
       />
 
-      <main
-        className="max-w-2xl mx-auto px-4 pb-24 md:pb-10 pt-2"
-        {...pullRefresh.handlers}
-      >
-        <PullToRefreshIndicator
-          pullDistance={pullRefresh.pullDistance}
-          isRefreshing={pullRefresh.isRefreshing}
-          isTriggered={pullRefresh.isTriggered}
-        />
-
-        <DesktopNav active={activeView} onChange={setActiveView} />
+      <main className="max-w-2xl mx-auto px-4 pb-28 md:pb-10 pt-2">
+        <DesktopNav active={activeView} onChange={setActiveView} onNewEntry={openNewEntry} />
 
         <div
           key={`${activeView}-${selectedMonth}-${selectedYear}`}
@@ -316,7 +301,6 @@ function MainApp() {
               onOpenSettle={() => setShowSettleModal(true)}
               onRollover={() => setRolloverConfirm(true)}
               onOpenLedger={() => setActiveView('ledger')}
-              onAddEntry={openNewEntry}
               onOpenYearInsights={() => setShowYearInsights(true)}
               onCategoryFilter={applyCategoryFilter}
             />
@@ -344,12 +328,7 @@ function MainApp() {
       <PwaPrompts />
       <BottomNav active={activeView} onChange={setActiveView} />
 
-      {showLedgerFab && <FloatingAddButton onClick={openNewEntry} />}
-      <PendingSyncFab
-        count={vault.pendingCount}
-        onSync={handleRetrySync}
-        isSyncing={vault.isSyncingPending}
-      />
+      {showFab && <FloatingAddButton onClick={openNewEntry} />}
 
       <VaultModal
         vault={vault}
@@ -407,7 +386,7 @@ function MainApp() {
         onConfirm={executeRollover}
         title="Move last month's balance?"
         message={`Add ${vault.currency}${fmt(finance.prevNetSavings)} from ${MONTH_NAMES[finance.prevMonth]} as income for ${MONTH_NAMES[selectedMonth]}.`}
-        confirmLabel="Move Balance"
+        confirmLabel="Move balance"
       />
     </section>
   );

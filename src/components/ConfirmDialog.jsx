@@ -30,7 +30,7 @@ export default function ConfirmDialog({
 
   return (
     <ModalShell isOpen={isOpen} onClose={onClose} title={title} size="md">
-      <section className="p-5 md:p-6 space-y-5">
+      <section className="space-y-5">
         <p className="text-sm text-textMuted leading-relaxed">{message}</p>
         {secondaryLabel && (
           <button

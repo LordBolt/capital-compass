@@ -24,7 +24,7 @@ export default function AppHeader({
           <IconButton label={isDark ? 'Light Mode' : 'Dark Mode'} onClick={onToggleTheme}>
             {isDark ? <Sun size={19} /> : <Moon size={19} />}
           </IconButton>
-          <IconButton label="Backup & Export" onClick={onOpenVault}>
+          <IconButton label="Data vault" onClick={onOpenVault}>
             <Archive size={19} />
           </IconButton>
         </nav>

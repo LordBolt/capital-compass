@@ -1,4 +1,4 @@
-import { BarChart3, ChevronDown, Plus, Settings } from 'lucide-react';
+import { BarChart3, ChevronDown, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { CAT_COLORS, EXPENSE_CATEGORIES, MONTH_NAMES } from '../constants';
 import { fmt } from '../utils';
@@ -20,7 +20,6 @@ export default function DashboardPanel({
   onOpenSettle,
   onRollover,
   onOpenLedger,
-  onAddEntry,
   onOpenYearInsights,
   onCategoryFilter,
 }) {
@@ -59,16 +58,7 @@ export default function DashboardPanel({
         className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-glassBorder bg-cardBg text-sm font-semibold text-textMain active:bg-fill/40"
       >
         <BarChart3 size={18} className="text-accent" />
-        Year insights & trends
-      </button>
-
-      <button
-        type="button"
-        onClick={onAddEntry}
-        className="btn-primary w-full py-3.5 text-[15px] shadow-card"
-      >
-        <Plus size={20} strokeWidth={2.25} />
-        New Entry
+        Year insights
       </button>
 
       {prevNetSavings > 0 && !hasRollover && (

@@ -3,17 +3,7 @@ import { Download, Share, X } from 'lucide-react';
 
 const DISMISS_KEY = 'cc-install-dismissed';
 
-function isStandaloneDisplay() {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.matchMedia('(display-mode: fullscreen)').matches ||
-    window.navigator.standalone === true
-  );
-}
-
-function isIos() {
-  return /iphone|ipad|ipod/i.test(navigator.userAgent);
-}
+import { isIos, isStandaloneDisplay } from '../utils/pwaDisplay';
 
 export default function PwaInstallPrompt({ stackOffset = 0 }) {
   const [deferredPrompt, setDeferredPrompt] = useState(null);

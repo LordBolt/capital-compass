@@ -29,20 +29,6 @@ function cleanConfigIncome(config) {
   return Number.isFinite(n) && n > 0;
 }
 
-export function calcMonthOverMonth(monthSummaries, monthIndex) {
-  if (monthIndex <= 0) {
-    return { prev: null, cur: monthSummaries[monthIndex], delta: null, pct: null };
-  }
-  const cur = monthSummaries[monthIndex];
-  const prev = monthSummaries[monthIndex - 1];
-  const delta = cur.netSavings - prev.netSavings;
-  const pct =
-    prev.netSavings !== 0
-      ? ((cur.netSavings - prev.netSavings) / Math.abs(prev.netSavings)) * 100
-      : null;
-  return { prev, cur, delta, pct };
-}
-
 /** Compare selected month to the calendar month before (handles January → prior December). */
 export function calcMonthOverMonthCross(expenses, monthlyConfigs, monthIndex, year) {
   const { monthIndex: prevMonth, year: prevYear } = getPrevMonth(monthIndex, year);

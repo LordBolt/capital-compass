@@ -4,8 +4,8 @@
  */
 
 export const darkColors = {
-  bgDeep: '#0A0E14',
-  cardBg: '#151C28',
+  bgDeep: '#080C12',
+  cardBg: '#161F2E',
   inputBg: '#1C2534',
   navBg: '#0A0E14',
   glassBorder: '#2D3A4F',
@@ -21,7 +21,7 @@ export const darkColors = {
 };
 
 export const lightColors = {
-  bgDeep: '#F3F0EA',
+  bgDeep: '#F2EFE8',
   cardBg: '#FFFFFF',
   inputBg: '#E8E4DC',
   navBg: '#F3F0EA',

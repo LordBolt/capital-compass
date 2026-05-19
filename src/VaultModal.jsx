@@ -9,17 +9,7 @@ import { useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 import ConfirmDialog from './components/ConfirmDialog';
 
-function isStandaloneDisplay() {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.matchMedia('(display-mode: fullscreen)').matches ||
-    window.navigator.standalone === true
-  );
-}
-
-function isIos() {
-  return /iphone|ipad|ipod/i.test(navigator.userAgent);
-}
+import { isIos, isStandaloneDisplay } from './utils/pwaDisplay';
 
 export default function VaultModal({
   vault,
@@ -195,10 +185,10 @@ export default function VaultModal({
         isOpen={isOpen}
         onClose={onClose}
         title="Data Vault"
-        subtitle={`Export & backup · viewing ${monthLabel}`}
+        subtitle={`Export and backup · ${monthLabel}`}
         size="lg"
       >
-        <section className="p-5 md:p-6 space-y-3 max-h-[78vh] overflow-y-auto">
+        <section className="space-y-3">
           <input
             ref={fileRef}
             type="file"
@@ -283,7 +273,7 @@ export default function VaultModal({
             className="w-full flex items-center justify-center gap-2 p-4 rounded-xl border border-danger/30 text-danger text-sm font-semibold hover:bg-danger/10 transition-colors mt-2"
           >
             <LogOut size={18} />
-            Sign Out
+            Sign out
           </button>
 
           <p className="flex items-center justify-center gap-1.5 text-[11px] text-textSubtle pt-3">

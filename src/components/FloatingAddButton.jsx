@@ -5,10 +5,10 @@ export default function FloatingAddButton({ onClick, label = 'New entry' }) {
     <button
       type="button"
       onClick={onClick}
-      className="fixed z-50 md:hidden flex items-center justify-center w-14 h-14 rounded-full bg-accent text-[var(--color-accent-fg)] shadow-lg active:scale-95 transition-transform"
+      className="fixed z-50 md:hidden flex items-center justify-center w-14 h-14 rounded-full bg-accent text-[var(--color-accent-fg)] shadow-lg active:scale-95 transition-transform -translate-x-1/2"
       style={{
-        right: 'max(1rem, env(safe-area-inset-right, 0px))',
-        bottom: 'calc(4.25rem + env(safe-area-inset-bottom, 0px))',
+        left: '50%',
+        bottom: 'calc(3.75rem + env(safe-area-inset-bottom, 0px))',
       }}
       aria-label={label}
     >
