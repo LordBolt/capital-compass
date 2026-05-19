@@ -4,30 +4,30 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Dark — twilight plum (not pure black) */
+/* Dark — neutral charcoal (not purple-tinted) */
 :root,
 .dark {
-  --color-bg-deep: #1e1c2e;
-  --color-bg-elevated: #28263c;
-  --color-card: #302d45;
-  --color-card-hover: #3a3754;
-  --color-input: #35324d;
-  --color-nav: #1e1c2e;
-  --color-border: #4a4568;
-  --color-separator: #383552;
-  --color-text: #eceaf4;
-  --color-text-muted: #a9a3c4;
-  --color-text-subtle: #7d7799;
-  --color-accent: #7dd3c0;
-  --color-accent-soft: rgba(125, 211, 192, 0.2);
-  --color-accent-fg: #1a1828;
-  --color-fill: #35324d;
-  --color-success: #6dd9a8;
-  --color-danger: #f092a8;
-  --color-danger-bg: rgba(240, 146, 168, 0.16);
-  --color-warning: #e8c078;
-  --color-overlay: rgba(20, 18, 36, 0.78);
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px rgba(8, 6, 20, 0.45);
+  --color-bg-deep: #14161c;
+  --color-bg-elevated: #1a1d26;
+  --color-card: #22262f;
+  --color-card-hover: #2a2f3a;
+  --color-input: #2a2f3a;
+  --color-nav: #14161c;
+  --color-border: #353b48;
+  --color-separator: #2e333d;
+  --color-text: #eceef2;
+  --color-text-muted: #9aa3b2;
+  --color-text-subtle: #6b7585;
+  --color-accent: #3d9b8c;
+  --color-accent-soft: rgba(61, 155, 140, 0.18);
+  --color-accent-fg: #f4faf8;
+  --color-fill: #2a2f3a;
+  --color-success: #4cb88a;
+  --color-danger: #e86a7e;
+  --color-danger-bg: rgba(232, 106, 126, 0.14);
+  --color-warning: #d4a84a;
+  --color-overlay: rgba(0, 0, 0, 0.62);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
 /* Light — warm paper + deep teal */
@@ -80,8 +80,7 @@
 
   .dark body {
     background:
-      radial-gradient(ellipse 110% 65% at 50% -12%, rgba(125, 211, 192, 0.14), transparent 52%),
-      radial-gradient(ellipse 55% 45% at 100% 100%, rgba(124, 111, 230, 0.1), transparent 55%),
+      radial-gradient(ellipse 100% 55% at 50% -8%, rgba(61, 155, 140, 0.08), transparent 50%),
       var(--color-bg-deep);
   }
 
@@ -211,24 +210,21 @@
   padding-bottom: max(env(safe-area-inset-bottom, 0), 6px);
 }
 
-/* New-entry row: amount + date share one height */
-.entry-field-slot {
-  height: 4.25rem;
+/* New-entry amount row */
+.entry-amount-slot {
+  height: 3.5rem;
 }
 
-.entry-field-slot .input-field {
+.entry-amount-slot .input-field {
   height: 100%;
   box-sizing: border-box;
   padding-top: 0;
   padding-bottom: 0;
-  line-height: 4.25rem;
+  line-height: 3.5rem;
 }
 
 .entry-date-slot {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 100%;
 }
 
@@ -239,9 +235,6 @@
   color: var(--color-text);
   line-height: 1.25;
   width: 100%;
-  text-align: center;
-  padding-left: 2.25rem;
-  padding-right: 2.25rem;
   box-sizing: border-box;
 }
 
@@ -262,28 +255,25 @@
 .entry-date-input::-webkit-datetime-edit,
 .entry-date-input::-webkit-datetime-edit-fields-wrapper {
   padding: 0;
-  margin: 0 auto;
+  margin: 0;
   color: var(--color-text);
-  text-align: center;
 }
 
 .entry-date-input::-webkit-datetime-edit {
   display: inline-flex;
-  justify-content: center;
   align-items: center;
-  flex: 1;
   min-width: 0;
 }
 
 .entry-date-input::-webkit-calendar-picker-indicator {
   position: absolute;
-  right: 0.65rem;
+  right: 0.35rem;
   top: 50%;
   transform: translateY(-50%);
   cursor: pointer;
-  opacity: 0.55;
+  opacity: 0.5;
   margin: 0;
-  padding: 0.2rem;
+  padding: 0.15rem;
 }
 
 .dark .entry-date-input::-webkit-calendar-picker-indicator {

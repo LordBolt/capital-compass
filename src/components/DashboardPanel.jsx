@@ -1,5 +1,5 @@
-import { BarChart3, ChevronDown, Settings } from 'lucide-react';
-import { useState } from 'react';
+import { BarChart3, ChevronDown, Settings, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { CAT_COLORS, EXPENSE_CATEGORIES, MONTH_NAMES } from '../constants';
 import { fmt } from '../utils';
 import MoneyHero from './MoneyHero';
@@ -24,6 +24,14 @@ export default function DashboardPanel({
   onCategoryFilter,
 }) {
   const [budgetsOpen, setBudgetsOpen] = useState(true);
+  const rolloverDismissKey = `cc-rollover-dismiss-${year}-${monthIndex}`;
+  const [rolloverDismissed, setRolloverDismissed] = useState(
+    () => typeof window !== 'undefined' && localStorage.getItem(rolloverDismissKey) === '1',
+  );
+
+  useEffect(() => {
+    setRolloverDismissed(localStorage.getItem(rolloverDismissKey) === '1');
+  }, [rolloverDismissKey]);
   const {
     totalInflow,
     totalSpent,
@@ -58,23 +66,36 @@ export default function DashboardPanel({
         className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-glassBorder bg-cardBg text-sm font-semibold text-textMain active:bg-fill/40"
       >
         <BarChart3 size={18} className="text-accent" />
-        Year insights
+        Year Insights
       </button>
 
-      {prevNetSavings > 0 && !hasRollover && (
-        <article className="surface-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
-          <p className="text-sm text-textMain">
-            <span className="text-textMuted">From last month · </span>
-            {vault.currency}
-            {mask(fmt(prevNetSavings))}
-          </p>
+      {prevNetSavings > 0 && !hasRollover && !rolloverDismissed && (
+        <article className="surface-card p-4 w-full relative">
           <button
             type="button"
-            onClick={onRollover}
-            className="shrink-0 px-4 py-2 rounded-lg btn-primary text-sm"
+            onClick={() => {
+              localStorage.setItem(rolloverDismissKey, '1');
+              setRolloverDismissed(true);
+            }}
+            className="absolute top-3 right-3 p-1.5 rounded-lg text-textMuted hover:text-textMain active:bg-fill"
+            aria-label="Dismiss"
           >
-            Move Here
+            <X size={18} />
           </button>
+          <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pr-8">
+            <p className="text-sm text-textMain">
+              <span className="text-textMuted">From last month · </span>
+              {vault.currency}
+              {mask(fmt(prevNetSavings))}
+            </p>
+            <button
+              type="button"
+              onClick={onRollover}
+              className="shrink-0 px-4 py-2 rounded-lg btn-primary text-sm"
+            >
+              Move Here
+            </button>
+          </section>
         </article>
       )}
 

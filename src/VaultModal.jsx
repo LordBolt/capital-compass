@@ -1,6 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
 import { signOut } from 'firebase/auth';
-import { Download, Database, Bot, Upload, LogOut, Heart, Share, Smartphone } from 'lucide-react';
+import {
+  ChevronDown,
+  Download,
+  Database,
+  Bot,
+  Upload,
+  LogOut,
+  Heart,
+} from 'lucide-react';
 import { auth } from './firebase';
 import { MONTH_NAMES } from './constants';
 import { formatMonthKey, resolveMonthlyConfig } from './utils/monthKeys';
@@ -10,6 +18,67 @@ import ModalShell from './components/ui/ModalShell';
 import ConfirmDialog from './components/ConfirmDialog';
 
 import { isIos, isStandaloneDisplay } from './utils/pwaDisplay';
+
+function VaultMenu({ title, open, onToggle, children }) {
+  return (
+    <article className="surface-grouped overflow-hidden">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="w-full flex items-center justify-between gap-2 px-3.5 py-3 text-left active:bg-fill/30"
+      >
+        <span className="text-sm font-semibold text-textMain">{title}</span>
+        <ChevronDown
+          size={18}
+          className={`text-textMuted shrink-0 transition-transform duration-subtle ${
+            open ? 'rotate-180' : ''
+          }`}
+          aria-hidden
+        />
+      </button>
+      {open && (
+        <section className="border-t border-glassBorder px-2 pb-2 pt-1 space-y-0.5 animate-fade-in">
+          {children}
+        </section>
+      )}
+    </article>
+  );
+}
+
+function VaultSubMenu({ title, open, onToggle, children }) {
+  return (
+    <section className="rounded-lg overflow-hidden">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="w-full flex items-center justify-between gap-2 px-2.5 py-2.5 text-left rounded-lg active:bg-fill/25"
+      >
+        <span className="text-sm font-medium text-textMain">{title}</span>
+        <ChevronDown
+          size={16}
+          className={`text-textMuted shrink-0 transition-transform duration-subtle ${
+            open ? 'rotate-180' : ''
+          }`}
+          aria-hidden
+        />
+      </button>
+      {open && <section className="pl-1 pb-1 space-y-0.5">{children}</section>}
+    </section>
+  );
+}
+
+function VaultAction({ label, onClick, icon: Icon = Download }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-lg text-left text-sm font-medium text-textMain active:bg-fill/30"
+    >
+      <span>{label}</span>
+      <Icon size={15} className="text-textMuted shrink-0" />
+    </button>
+  );
+}
 
 export default function VaultModal({
   vault,
@@ -25,8 +94,26 @@ export default function VaultModal({
   const [pendingImport, setPendingImport] = useState(null);
   const [importing, setImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(null);
+  const [menus, setMenus] = useState({
+    install: false,
+    export: false,
+    exportMonth: false,
+    exportFull: false,
+    import: false,
+    account: false,
+  });
 
   const closeImportConfirm = useCallback(() => setImportConfirm(false), []);
+
+  const flipMenu = (key) => setMenus((m) => ({ ...m, [key]: !m[key] }));
+
+  const toggleExport = () =>
+    setMenus((m) => ({
+      ...m,
+      export: !m.export,
+      exportMonth: m.export ? false : m.exportMonth,
+      exportFull: m.export ? false : m.exportFull,
+    }));
 
   useRegisterBackClose(isOpen, onClose);
   useRegisterBackClose(importConfirm, closeImportConfirm);
@@ -152,43 +239,15 @@ export default function VaultModal({
   const monthLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
   const showInstallHelp = !isStandaloneDisplay();
 
-  const exportActions = [
-    {
-      icon: Bot,
-      label: `Export ${monthLabel} (JSON)`,
-      sub: 'Transactions plus that month’s income & budget settings',
-      onClick: handleExportMonth,
-    },
-    {
-      icon: Bot,
-      label: `Export ${monthLabel} (CSV)`,
-      sub: 'Spreadsheet-friendly transaction list',
-      onClick: handleExportMonthCsv,
-    },
-    {
-      icon: Database,
-      label: 'Full backup (JSON)',
-      sub: 'All months, transactions, and configs',
-      onClick: handleExportAll,
-    },
-    {
-      icon: Database,
-      label: 'Full export (CSV)',
-      sub: 'All transactions for Excel or Sheets',
-      onClick: handleExportAllCsv,
-    },
-  ];
-
   return (
     <>
       <ModalShell
         isOpen={isOpen}
         onClose={onClose}
         title="Data Vault"
-        subtitle={`Export and backup · ${monthLabel}`}
-        size="lg"
+        subtitle="Export and Backup"
       >
-        <section className="space-y-3">
+        <section className="space-y-2">
           <input
             ref={fileRef}
             type="file"
@@ -198,27 +257,23 @@ export default function VaultModal({
           />
 
           {showInstallHelp && (
-            <article className="rounded-xl p-4 border border-accent/25 bg-cardBg">
-              <section className="flex items-start gap-3">
-                <span className="p-2 rounded-lg bg-fill text-accent shrink-0">
-                  {isIos() ? <Share size={20} /> : <Smartphone size={20} />}
-                </span>
-                <section>
-                  <p className="text-sm font-bold text-textMain">Add to Home Screen</p>
-                  <p className="text-xs text-textMuted mt-1 leading-relaxed">
-                    {isIos()
-                      ? 'In Safari: tap Share, then “Add to Home Screen”. Opens full-screen like an app.'
-                      : 'Use your browser menu → Install app, or Add to Home Screen for quick access.'}
-                  </p>
-                </section>
-              </section>
-            </article>
+            <VaultMenu
+              title="Install App"
+              open={menus.install}
+              onToggle={() => flipMenu('install')}
+            >
+              <article className="px-2.5 py-2 text-xs text-textMuted leading-relaxed">
+                {isIos()
+                  ? 'In Safari: Share → Add to Home Screen.'
+                  : 'Browser menu → Install app, or Add to Home Screen.'}
+              </article>
+            </VaultMenu>
           )}
 
           {importing && (
-            <article className="rounded-xl p-4 border border-accent/25 bg-cardBg">
+            <article className="rounded-xl p-3 border border-accent/25 bg-cardBg">
               <p className="text-xs text-textMuted mb-2">Importing… {progressPercent}%</p>
-              <span className="h-2 w-full bg-fill rounded-full block overflow-hidden">
+              <span className="h-1.5 w-full bg-fill rounded-full block overflow-hidden">
                 <span
                   className="h-full block rounded-full bg-accent transition-all duration-200"
                   style={{ width: `${progressPercent}%` }}
@@ -227,56 +282,49 @@ export default function VaultModal({
             </article>
           )}
 
-          {exportActions.map(({ icon: Icon, label, sub, onClick }) => (
-            <button
-              key={label}
-              type="button"
-              onClick={onClick}
-              className="w-full flex items-center justify-between p-4 rounded-xl border transition-colors text-left bg-cardBg border-glassBorder hover:border-textMuted"
+          <VaultMenu title="Export" open={menus.export} onToggle={toggleExport}>
+            <VaultSubMenu
+              title={monthLabel}
+              open={menus.exportMonth}
+              onToggle={() => flipMenu('exportMonth')}
             >
-              <section className="flex items-center gap-3 min-w-0">
-                <span className="p-2 rounded-lg bg-fill text-textMuted shrink-0">
-                  <Icon size={20} />
-                </span>
-                <section className="min-w-0">
-                  <p className="text-sm font-bold text-textMain">{label}</p>
-                  <p className="text-[10px] font-medium text-textMuted">{sub}</p>
-                </section>
-              </section>
-              <Download size={16} className="text-textMuted shrink-0" />
+              <VaultAction label="JSON" onClick={handleExportMonth} icon={Bot} />
+              <VaultAction label="CSV" onClick={handleExportMonthCsv} icon={Bot} />
+            </VaultSubMenu>
+            <VaultSubMenu
+              title="Full Backup"
+              open={menus.exportFull}
+              onToggle={() => flipMenu('exportFull')}
+            >
+              <VaultAction label="JSON" onClick={handleExportAll} icon={Database} />
+              <VaultAction label="CSV" onClick={handleExportAllCsv} icon={Database} />
+            </VaultSubMenu>
+          </VaultMenu>
+
+          <VaultMenu title="Import" open={menus.import} onToggle={() => flipMenu('import')}>
+            <VaultAction
+              label="Import JSON"
+              onClick={openFilePicker}
+              icon={Upload}
+            />
+            <p className="px-2.5 pb-1 text-[10px] text-textMuted">
+              Merges data; matching IDs overwrite.
+            </p>
+          </VaultMenu>
+
+          <VaultMenu title="Account" open={menus.account} onToggle={() => flipMenu('account')}>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={importing}
+              className="w-full flex items-center justify-center gap-2 px-2.5 py-2.5 rounded-lg text-sm font-semibold text-danger active:bg-danger/10 disabled:opacity-50"
+            >
+              <LogOut size={16} />
+              Sign Out
             </button>
-          ))}
+          </VaultMenu>
 
-          <button
-            type="button"
-            onClick={openFilePicker}
-            disabled={importing}
-            className="w-full flex items-center justify-between p-4 rounded-xl border transition-colors text-left disabled:opacity-50 bg-cardBg border-glassBorder hover:border-textMuted"
-          >
-            <section className="flex items-center gap-3">
-              <span className="p-2 rounded-lg bg-bgDeep text-textMuted">
-                <Upload size={20} />
-              </span>
-              <section>
-                <p className="text-sm font-bold text-textMain">Import JSON</p>
-                <p className="text-[10px] font-medium text-textMuted">
-                  Merges data; matching IDs overwrite.
-                </p>
-              </section>
-            </section>
-            <Upload size={16} className="text-textMuted" />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="w-full flex items-center justify-center gap-2 p-4 rounded-xl border border-danger/30 text-danger text-sm font-semibold hover:bg-danger/10 transition-colors mt-2"
-          >
-            <LogOut size={18} />
-            Sign out
-          </button>
-
-          <p className="flex items-center justify-center gap-1.5 text-[11px] text-textSubtle pt-3">
+          <p className="flex items-center justify-center gap-1.5 text-[11px] text-textSubtle pt-2">
             <span>Made with</span>
             <Heart
               size={13}

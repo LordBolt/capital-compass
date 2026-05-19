@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { liveFormat } from './utils';
-import { BUDGET_CATEGORIES } from './constants';
+import { BUDGET_CATEGORIES, MONTH_NAMES } from './constants';
 import { getPrevMonth, resolveMonthlyConfig } from './utils/monthKeys';
 import { hasBudgetLimits } from './utils/financeMath';
 import { useRegisterBackClose } from './context/BackStackContext';
@@ -26,6 +26,16 @@ export default function MonthlyConfigModal({
     return hasBudgetLimits(config.budgets || {});
   }, [vault.monthlyConfigs, year, selectedMonth]);
 
+  const prevMonthConfig = useMemo(() => {
+    const { monthIndex: prevMonth, year: prevYear } = getPrevMonth(selectedMonth, year);
+    const { config } = resolveMonthlyConfig(vault.monthlyConfigs, prevYear, prevMonth);
+    return { prevMonth, prevYear, config };
+  }, [vault.monthlyConfigs, selectedMonth, year]);
+
+  const prevMonthIncome = prevMonthConfig.config.income
+    ? liveFormat(prevMonthConfig.config.income.toString())
+    : '';
+
   useEffect(() => {
     if (!isOpen) return;
     const { config } = resolveMonthlyConfig(vault.monthlyConfigs, year, selectedMonth);
@@ -47,8 +57,10 @@ export default function MonthlyConfigModal({
   };
 
   const handleCopyFromPrevMonth = () => {
-    const { monthIndex: prevMonth, year: prevYear } = getPrevMonth(selectedMonth, year);
-    const { config } = resolveMonthlyConfig(vault.monthlyConfigs, prevYear, prevMonth);
+    const { config } = prevMonthConfig;
+    if (config.income) {
+      setIncome(liveFormat(config.income.toString()));
+    }
     const loaded = {};
     BUDGET_CATEGORIES.forEach((cat) => {
       loaded[cat] = config.budgets?.[cat] ? liveFormat(config.budgets[cat].toString()) : '';
@@ -57,7 +69,7 @@ export default function MonthlyConfigModal({
       ? liveFormat(config.budgets.Savings.toString())
       : '';
     setBudgets(loaded);
-    onSuccess?.('Budget limits copied from last month');
+    onSuccess?.('Copied income and limits from last month');
   };
 
   const handleSave = async () => {
@@ -86,13 +98,13 @@ export default function MonthlyConfigModal({
     <ModalShell
       isOpen={isOpen}
       onClose={onClose}
-      title="Month setup"
+      title="Month Setup"
       subtitle={`${monthName} ${year}`}
     >
       <section className="space-y-6">
         <section>
           <label className="text-[11px] font-bold tracking-widest text-textMuted mb-2 block">
-            Base income
+            Base Income
           </label>
           <section className="relative flex items-center">
             <span className="absolute left-4 text-textMain text-xl font-extrabold">
@@ -107,11 +119,18 @@ export default function MonthlyConfigModal({
               placeholder="0"
             />
           </section>
+          {prevMonthIncome && (
+            <p className="text-xs text-textMuted mt-2">
+              {MONTH_NAMES[prevMonthConfig.prevMonth]} {prevMonthConfig.prevYear}:{' '}
+              {vault.currency}
+              {prevMonthIncome}
+            </p>
+          )}
         </section>
 
         <section>
           <p className="text-[11px] font-bold tracking-widest text-textMuted mb-4">
-            Category limits
+            Category Limits
           </p>
           <section className="space-y-3">
             {allCategories.map((cat) => (
@@ -135,15 +154,13 @@ export default function MonthlyConfigModal({
           </section>
         </section>
 
-        {!monthHasBudgets && (
-          <button
-            type="button"
-            onClick={handleCopyFromPrevMonth}
-            className="w-full py-3.5 rounded-xl border border-glassBorder text-sm font-semibold text-accent active:bg-fill/40"
-          >
-            Copy budget limits from last month
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={handleCopyFromPrevMonth}
+          className="w-full py-3 rounded-xl border border-glassBorder text-sm font-semibold text-accent active:bg-fill/40"
+        >
+          Copy from Last Month
+        </button>
 
         <button
           type="button"
@@ -151,7 +168,7 @@ export default function MonthlyConfigModal({
           disabled={saving}
           className="w-full py-4 rounded-xl bg-accent text-[var(--color-accent-fg)] hover:opacity-90 font-bold text-sm transition-opacity disabled:opacity-50"
         >
-          {saving ? 'Saving…' : 'Save configuration'}
+          {saving ? 'Saving…' : 'Save Configuration'}
         </button>
       </section>
     </ModalShell>

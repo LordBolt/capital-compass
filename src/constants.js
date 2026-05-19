@@ -17,11 +17,11 @@ export const INCOME_CATEGORIES = ['Salary', 'Gift', 'Refund', 'Other'];
 
 /** Dot/badge colors — tuned to what each bucket means. */
 export const CAT_COLORS = {
-  Fixed: '#7c6fe6', // rent, bills, subscriptions
+  Fixed: '#5b8def', // rent, bills, subscriptions
   Survival: '#34c759', // groceries, essentials
-  Lifestyle: '#ff6482', // dining, shopping, fun
+  Lifestyle: '#5ac8fa', // dining, shopping, fun
   Irregular: '#ff9500', // one-offs, repairs, surprises
-  Savings: '#32ade6', // money set aside
+  Savings: '#30b0c7', // money set aside
 };
 
 export const INCOME_COLORS = {

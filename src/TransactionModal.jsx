@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { BookmarkPlus, Check } from 'lucide-react';
+import { BookmarkPlus, Calendar, Check } from 'lucide-react';
 import { liveFormat, cleanNum, parseAdjustBy, formatAdjustByInput } from './utils';
 import { wouldCcDeleteCauseNegativeBalance } from './utils/financeMath';
 import {
@@ -36,6 +36,15 @@ function saveButtonClass(type) {
   if (type === 'income') return 'btn-income';
   if (type === 'reversal') return 'btn-refund';
   return 'btn-contrast';
+}
+
+function formatEntryDate(timestamp) {
+  return new Date(timestamp).toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 function entryTypeLabel(type) {
@@ -335,7 +344,7 @@ export default function TransactionModal({
       onError?.('Select a category');
       return;
     }
-    if (!dateVal) {
+    if (!editingItem && !dateVal) {
       onError?.('Select a date');
       return;
     }
@@ -350,20 +359,15 @@ export default function TransactionModal({
       finalAmount = liveFormat(String(total));
     }
 
-    const [inputYear, inputMonth, inputDay] = dateVal.split('-').map(Number);
-    const entryDate = new Date(inputYear, inputMonth - 1, inputDay);
+    const entryDate = editingItem
+      ? new Date(editingItem.timestamp)
+      : (() => {
+          const [inputYear, inputMonth, inputDay] = dateVal.split('-').map(Number);
+          return new Date(inputYear, inputMonth - 1, inputDay);
+        })();
     let finalTimestamp = entryDate.getTime();
 
-    if (editingItem) {
-      const oldD = new Date(editingItem.timestamp);
-      const oldDateVal = `${oldD.getFullYear()}-${String(oldD.getMonth() + 1).padStart(2, '0')}-${String(oldD.getDate()).padStart(2, '0')}`;
-      if (dateVal === oldDateVal) {
-        finalTimestamp = editingItem.timestamp;
-      } else if (new Date().toDateString() === entryDate.toDateString()) {
-        entryDate.setHours(new Date().getHours(), new Date().getMinutes(), new Date().getSeconds());
-        finalTimestamp = entryDate.getTime();
-      }
-    } else if (new Date().toDateString() === entryDate.toDateString()) {
+    if (!editingItem && new Date().toDateString() === entryDate.toDateString()) {
       entryDate.setHours(new Date().getHours(), new Date().getMinutes(), new Date().getSeconds());
       finalTimestamp = entryDate.getTime();
     }
@@ -408,7 +412,7 @@ export default function TransactionModal({
       <ModalShell
         isOpen={isOpen}
         onClose={onClose}
-        title={editingItem ? 'Edit entry' : 'New entry'}
+        title={editingItem ? 'Edit entry' : 'New Entry'}
       >
         <section className="space-y-5">
           {editingItem && (
@@ -452,10 +456,10 @@ export default function TransactionModal({
             </section>
           )}
 
-          <section className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_11rem] md:gap-3">
-            <section className="min-w-0">
+          <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-3">
+            <section className="min-w-0 flex-1">
               <label className={FIELD_LABEL}>Amount</label>
-              <section className="relative entry-field-slot">
+              <section className="relative entry-amount-slot">
                 <span className="absolute left-4 top-1/2 z-[1] -translate-y-1/2 text-xl font-extrabold text-textMuted pointer-events-none">
                   {vault.currency}
                 </span>
@@ -470,18 +474,34 @@ export default function TransactionModal({
                 />
               </section>
             </section>
-            <section className="min-w-0">
+            <section className="min-w-0 sm:w-[10.5rem] sm:shrink-0">
               <label className={FIELD_LABEL}>Date</label>
-              <section className="entry-field-slot entry-date-slot">
-                <input
-                  type="date"
-                  value={dateVal}
-                  min={minDateStr}
-                  max={maxDateStr}
-                  onChange={(e) => setDateVal(e.target.value)}
-                  className="entry-date-input input-field w-full rounded-xl px-3 text-base font-semibold"
-                />
-              </section>
+              {editingItem ? (
+                <section
+                  className="entry-date-readonly flex items-center gap-2.5 h-11 px-3 rounded-xl border border-glassBorder bg-inputBg text-sm font-semibold text-textMain"
+                  aria-label={`Date: ${formatEntryDate(editingItem.timestamp)}`}
+                >
+                  <Calendar size={16} className="text-textMuted shrink-0" aria-hidden />
+                  <span className="truncate">{formatEntryDate(editingItem.timestamp)}</span>
+                </section>
+              ) : (
+                <section className="entry-date-slot relative">
+                  <Calendar
+                    size={16}
+                    className="absolute left-3 top-1/2 z-[1] -translate-y-1/2 text-textMuted pointer-events-none"
+                    aria-hidden
+                  />
+                  <input
+                    type="date"
+                    value={dateVal}
+                    min={minDateStr}
+                    max={maxDateStr}
+                    onChange={(e) => setDateVal(e.target.value)}
+                    className="entry-date-input input-field w-full h-11 rounded-xl pl-9 pr-2 text-sm font-semibold"
+                    aria-label="Transaction date"
+                  />
+                </section>
+              )}
             </section>
           </section>
 

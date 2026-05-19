@@ -4,20 +4,20 @@
  */
 
 export const darkColors = {
-  bgDeep: '#1E1C2E',
-  cardBg: '#302D45',
-  inputBg: '#35324D',
-  navBg: '#1E1C2E',
-  glassBorder: '#4A4568',
-  navBorder: '#383552',
-  textMain: '#ECEAF4',
-  textMuted: '#A9A3C4',
-  textSubtle: '#7D7799',
-  accentIndigo: '#7DD3C0',
-  success: '#6DD9A8',
-  danger: '#F092A8',
-  dangerBg: 'rgba(240, 146, 168, 0.16)',
-  warning: '#E8C078',
+  bgDeep: '#14161C',
+  cardBg: '#22262F',
+  inputBg: '#2A2F3A',
+  navBg: '#14161C',
+  glassBorder: '#353B48',
+  navBorder: '#2E333D',
+  textMain: '#ECEEF2',
+  textMuted: '#9AA3B2',
+  textSubtle: '#6B7585',
+  accentIndigo: '#3D9B8C',
+  success: '#4CB88A',
+  danger: '#E86A7E',
+  dangerBg: 'rgba(232, 106, 126, 0.14)',
+  warning: '#D4A84A',
 };
 
 export const lightColors = {
