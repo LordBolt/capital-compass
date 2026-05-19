@@ -74,21 +74,27 @@ function colorForEntryPart(item, part) {
 
 function EditEntrySummary({ item }) {
   return (
-    <p className="text-sm font-semibold flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 px-1 py-2 rounded-xl bg-fill/30">
-      <span style={{ color: colorForEntryPart(item, 'type') }}>{entryTypeLabel(item.type)}</span>
-      <span className="text-textSubtle" aria-hidden>
-        ·
-      </span>
-      <span style={{ color: colorForEntryPart(item, 'category') }}>{item.category}</span>
-      {item.method && item.type !== 'income' && (
-        <>
-          <span className="text-textSubtle" aria-hidden>
-            ·
-          </span>
-          <span style={{ color: colorForEntryPart(item, 'category') }}>{item.method}</span>
-        </>
-      )}
-    </p>
+    <section className="rounded-xl bg-fill/30 px-3 py-2.5 text-center space-y-1.5">
+      <p className="text-sm font-semibold flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
+        <span style={{ color: colorForEntryPart(item, 'type') }}>{entryTypeLabel(item.type)}</span>
+        <span className="text-textSubtle" aria-hidden>
+          ·
+        </span>
+        <span style={{ color: colorForEntryPart(item, 'category') }}>{item.category}</span>
+        {item.method && item.type !== 'income' && (
+          <>
+            <span className="text-textSubtle" aria-hidden>
+              ·
+            </span>
+            <span style={{ color: colorForEntryPart(item, 'category') }}>{item.method}</span>
+          </>
+        )}
+      </p>
+      <p className="text-xs text-textMuted flex items-center justify-center gap-1.5">
+        <Calendar size={14} className="shrink-0" aria-hidden />
+        <time dateTime={new Date(item.timestamp).toISOString()}>{formatEntryDate(item.timestamp)}</time>
+      </p>
+    </section>
   );
 }
 
@@ -412,7 +418,7 @@ export default function TransactionModal({
       <ModalShell
         isOpen={isOpen}
         onClose={onClose}
-        title={editingItem ? 'Edit entry' : 'New Entry'}
+        title={editingItem ? 'Edit Entry' : 'New Entry'}
       >
         <section className="space-y-5">
           {editingItem && (
@@ -456,8 +462,12 @@ export default function TransactionModal({
             </section>
           )}
 
-          <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-3">
-            <section className="min-w-0 flex-1">
+          <section
+            className={
+              editingItem ? 'space-y-0' : 'flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-3'
+            }
+          >
+            <section className={editingItem ? 'min-w-0' : 'min-w-0 flex-1'}>
               <label className={FIELD_LABEL}>Amount</label>
               <section className="relative entry-amount-slot">
                 <span className="absolute left-4 top-1/2 z-[1] -translate-y-1/2 text-xl font-extrabold text-textMuted pointer-events-none">
@@ -474,17 +484,9 @@ export default function TransactionModal({
                 />
               </section>
             </section>
-            <section className="min-w-0 sm:w-[10.5rem] sm:shrink-0">
-              <label className={FIELD_LABEL}>Date</label>
-              {editingItem ? (
-                <section
-                  className="entry-date-readonly flex items-center gap-2.5 h-11 px-3 rounded-xl border border-glassBorder bg-inputBg text-sm font-semibold text-textMain"
-                  aria-label={`Date: ${formatEntryDate(editingItem.timestamp)}`}
-                >
-                  <Calendar size={16} className="text-textMuted shrink-0" aria-hidden />
-                  <span className="truncate">{formatEntryDate(editingItem.timestamp)}</span>
-                </section>
-              ) : (
+            {!editingItem && (
+              <section className="min-w-0 sm:w-[10.5rem] sm:shrink-0">
+                <label className={FIELD_LABEL}>Date</label>
                 <section className="entry-date-slot relative">
                   <Calendar
                     size={16}
@@ -501,14 +503,14 @@ export default function TransactionModal({
                     aria-label="Transaction date"
                   />
                 </section>
-              )}
-            </section>
+              </section>
+            )}
           </section>
 
           {editingItem && (
             <section>
               <label className={FIELD_LABEL}>Adjust by</label>
-              <section className="relative entry-field-slot">
+              <section className="relative entry-amount-slot">
                 <span className="absolute left-4 top-1/2 z-[1] -translate-y-1/2 text-base font-bold text-textMuted pointer-events-none">
                   {vault.currency}
                 </span>

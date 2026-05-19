@@ -210,6 +210,14 @@
   padding-bottom: max(env(safe-area-inset-bottom, 0), 6px);
 }
 
+/* Mobile FAB: center on bottom nav top border (52px tabs + safe padding) */
+.fab-new-entry {
+  --fab-size: 3.75rem;
+  bottom: calc(
+    max(env(safe-area-inset-bottom, 0px), 6px) + 52px - var(--fab-size) / 2
+  );
+}
+
 /* New-entry amount row */
 .entry-amount-slot {
   height: 3.5rem;

@@ -263,6 +263,7 @@ function MainApp() {
         isDark={isDark}
         onToggleTheme={toggleTheme}
         onOpenVault={() => setShowVault(true)}
+        onNewEntry={showFab ? openNewEntry : undefined}
       />
 
       <MonthStepper
@@ -282,7 +283,7 @@ function MainApp() {
       />
 
       <main className="max-w-2xl mx-auto px-4 pb-28 md:pb-10 pt-2">
-        <DesktopNav active={activeView} onChange={setActiveView} onNewEntry={openNewEntry} />
+        <DesktopNav active={activeView} onChange={setActiveView} />
 
         <div
           key={`${activeView}-${selectedMonth}-${selectedYear}`}

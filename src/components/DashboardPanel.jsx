@@ -1,5 +1,5 @@
 import { BarChart3, ChevronDown, Settings, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CAT_COLORS, EXPENSE_CATEGORIES, MONTH_NAMES } from '../constants';
 import { fmt } from '../utils';
 import MoneyHero from './MoneyHero';
@@ -24,14 +24,12 @@ export default function DashboardPanel({
   onCategoryFilter,
 }) {
   const [budgetsOpen, setBudgetsOpen] = useState(true);
-  const rolloverDismissKey = `cc-rollover-dismiss-${year}-${monthIndex}`;
-  const [rolloverDismissed, setRolloverDismissed] = useState(
-    () => typeof window !== 'undefined' && localStorage.getItem(rolloverDismissKey) === '1',
-  );
+  const [rolloverDismissRev, setRolloverDismissRev] = useState(0);
 
-  useEffect(() => {
-    setRolloverDismissed(localStorage.getItem(rolloverDismissKey) === '1');
-  }, [rolloverDismissKey]);
+  const rolloverDismissed = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem(`cc-rollover-dismiss-${year}-${monthIndex}`) === '1';
+  }, [year, monthIndex, rolloverDismissRev]);
   const {
     totalInflow,
     totalSpent,
@@ -74,8 +72,8 @@ export default function DashboardPanel({
           <button
             type="button"
             onClick={() => {
-              localStorage.setItem(rolloverDismissKey, '1');
-              setRolloverDismissed(true);
+              localStorage.setItem(`cc-rollover-dismiss-${year}-${monthIndex}`, '1');
+              setRolloverDismissRev((n) => n + 1);
             }}
             className="absolute top-3 right-3 p-1.5 rounded-lg text-textMuted hover:text-textMain active:bg-fill"
             aria-label="Dismiss"

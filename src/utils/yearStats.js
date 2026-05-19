@@ -1,7 +1,7 @@
 import { EXPENSE_CATEGORIES } from '../constants';
 import { cleanNum } from '../utils';
 import { calcMonthTotals, sumBy, roundMoney } from './financeMath';
-import { getPrevMonth, resolveMonthlyConfig } from './monthKeys';
+import { resolveMonthlyConfig } from './monthKeys';
 
 export function filterYearExpenses(expenses, year) {
   return expenses.filter((e) => Number(e.year) === year);
@@ -74,19 +74,4 @@ export function calcYearHighlights(monthSummaries) {
     best: { monthIndex: best.monthIndex, netSavings: best.netSavings },
     heaviest: { monthIndex: heaviest.monthIndex, totalSpent: heaviest.totalSpent },
   };
-}
-
-/** Compare selected month to the calendar month before (handles January → prior December). */
-export function calcMonthOverMonthCross(expenses, monthlyConfigs, monthIndex, year) {
-  const { monthIndex: prevMonth, year: prevYear } = getPrevMonth(monthIndex, year);
-  const { config: curConfig } = resolveMonthlyConfig(monthlyConfigs, year, monthIndex);
-  const { config: prevConfig } = resolveMonthlyConfig(monthlyConfigs, prevYear, prevMonth);
-  const cur = calcMonthTotals(expenses, monthIndex, year, curConfig?.income || '0');
-  const prev = calcMonthTotals(expenses, prevMonth, prevYear, prevConfig?.income || '0');
-  const delta = cur.netSavings - prev.netSavings;
-  const pct =
-    prev.netSavings !== 0
-      ? ((cur.netSavings - prev.netSavings) / Math.abs(prev.netSavings)) * 100
-      : null;
-  return { prev, cur, delta, pct, prevMonth, prevYear };
 }

@@ -5,23 +5,35 @@ Personal finance PWA for monthly spending, budgets, and credit card tracking. Si
 ## Features
 
 - **Monthly overview** — inflow, spending, net savings, and budget bars by category (Fixed, Survival, Lifestyle, Irregular, Savings)
-- **Month setup** — base income and per-category budget limits; copy limits from last month
+- **Month setup** — base income and per-category limits; copy income and limits from last month
 - **Transaction ledger** — search, category filters, edit and delete with undo
 - **Entry types** — expense, income, and reversal (refund); payment method on outflows (UPI, Credit Card, Cash)
 - **Quick templates** — save frequent entries on this device and reuse them when logging (up to 12)
 - **Credit card** — running balance and settle-card payments
-- **Savings rollover** — move last month’s net savings into this month as income
-- **Year insights** — annual stats from the overview
+- **Savings rollover** — move last month’s net savings into this month (dismissible per month)
+- **Year insights** — year totals, category breakdown, highlights, month grid (no bar charts)
 - **Privacy mode** — mask amounts in the UI
-- **Light / dark theme**
+- **Light / dark theme** — neutral charcoal dark mode
 - **Offline support** — writes queue locally and sync when back online; manual **Sync now** / **Retry**
 - **Installable PWA** — phone and desktop
 
 ## Using the app
 
-### Month setup (budgets)
+### Navigation
 
-Open **Month setup** from the overview (gear on the budget section). Set base income and category limits, then **Save configuration**. All setup screens use a shared bottom sheet on mobile with a scrollable body so long forms are not cut off.
+| Screen | Phone | Desktop (md+) |
+|--------|-------|----------------|
+| Overview / Ledger | Bottom tabs | Tabs under the header |
+| **New Entry** | Center **+** on the tab bar seam | **New Entry** in the top header |
+| Data Vault | Archive icon in header | Same |
+
+### Month setup
+
+Open **Month Setup** from the overview (gear on the budget section). Set **Base Income** and **Category Limits**, then **Save Configuration**. **Copy from Last Month** fills income and limits from the previous month (last month’s income is shown as a hint). Modals are centered on screen with scrollable content.
+
+### Edit entry
+
+When editing, type · category · payment method and the **date** appear at the top (date is read-only). Change amount, description, or use **Adjust by**; the transaction date cannot be changed.
 
 ### Sync
 
@@ -39,15 +51,32 @@ While online, Firestore keeps data live via listeners. When a write fails (offli
 - **Manual:** tap **Retry** or **Sync now** after you reconnect.
 - If you are online with nothing pending, **Sync now** is hidden — there is nothing to push; the listener still refreshes data.
 
-### Quick templates (recurring-style shortcuts)
+### Savings rollover
+
+If last month had positive net savings, a **Move Here** banner appears. Tap **X** to dismiss for that month only; it can show again on other months. Dismissing does not move the balance.
+
+### Quick templates
 
 Templates are **not** scheduled recurring charges. They are one-tap presets for manual logging:
 
-1. **New entry** → fill category and description (amount optional).
+1. **New Entry** → fill category and description (amount optional).
 2. Tap **Save as template**.
-3. Next time, open **New entry** → tap a chip under **Quick templates** → adjust date/amount → save.
+3. Next time, open **New Entry** → tap a chip under **Quick templates** → adjust date/amount → save.
 
 Remove a template: **long-press** (or right-click) its chip. Templates live in **this browser only** (`localStorage`); they do not sync across devices.
+
+### Data Vault
+
+Open from the header archive icon. Subtitle: **Export and Backup**.
+
+- **Export** (collapsible) → current month or full backup → JSON / CSV
+- **Import** (collapsible) → JSON merge
+- **Install App** — plain card when not installed (not a submenu)
+- **Sign Out** — standalone button
+
+### Year insights
+
+From the overview: year net/spent, **Where It Went** by category, **Highlights** (best savings / most spent month), and a **Months** grid to jump to any month.
 
 ## Stack
 
@@ -109,10 +138,10 @@ See **[DEPLOY.md](./DEPLOY.md)** for GitHub, Vercel, Firebase authorized domains
 src/
   App.jsx                      Shell, views, sync UI, modals
   useVault.js                  Firestore listeners + offline pending queue
-  TransactionModal.jsx         Add / edit entries, templates
+  TransactionModal.jsx         New Entry / Edit Entry, templates
   MonthlyConfigModal.jsx       Month setup (income + budgets)
   SettleModal.jsx              Credit card settlement
-  VaultModal.jsx               Backup import/export, sign out
+  VaultModal.jsx               Export / import / sign out
   constants.js                 Categories, colors, payment methods
   hooks/
     useMonthFinance.js         Per-month totals and budget math
@@ -120,15 +149,16 @@ src/
     usePrivateMode.js          Mask amounts
     useSyncBadge.js            PWA app badge for pending count
   components/
-    DashboardPanel.jsx         Overview and budget bars
+    AppHeader.jsx              Title, New Entry (desktop), vault, theme
+    DashboardPanel.jsx         Overview, rollover banner, budgets
     LedgerPanel.jsx            Transaction list
-    ui/ModalShell.jsx          Shared modal / mobile bottom sheet
-    SyncStatusLine.jsx         Last sync + Sync now
-    PendingSyncBanner.jsx      Pending count + Retry
-    OfflineBanner.jsx          Offline notice
+    FloatingAddButton.jsx      Mobile + FAB on tab bar seam
+    ui/ModalShell.jsx          Centered modal with scroll body
+    YearInsightsModal.jsx      Annual summary
   utils/
     pendingSyncStorage.js      Offline write queue
     entryTemplates.js          Quick templates (local only)
+    yearStats.js               Year/month aggregates for insights
     financeMath.js             Budget and savings calculations
 firestore.rules                Per-user data access (deploy to Firebase)
 firebase.json                  Firebase CLI config
@@ -141,6 +171,7 @@ firebase.json                  Firebase CLI config
 | Expenses, month configs | Firestore (`users/{uid}/…`) |
 | Pending offline writes | `localStorage` (per uid, this device) |
 | Entry templates | `localStorage` (this device only) |
+| Rollover banner dismissed | `localStorage` (per month) |
 | Theme, private mode, last payment method | `localStorage` |
 
 ## Security notes

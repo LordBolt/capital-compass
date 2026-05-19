@@ -1,6 +1,4 @@
-import { Plus } from 'lucide-react';
-
-export default function DesktopNav({ active, onChange, onNewEntry }) {
+export default function DesktopNav({ active, onChange }) {
   const tabs = [
     { id: 'home', label: 'Overview' },
     { id: 'ledger', label: 'Ledger' },
@@ -25,12 +23,6 @@ export default function DesktopNav({ active, onChange, onNewEntry }) {
           );
         })}
       </nav>
-      {onNewEntry && (
-        <button type="button" onClick={onNewEntry} className="btn-primary px-5 py-2.5 text-sm gap-2">
-          <Plus size={18} strokeWidth={2.25} />
-          New entry
-        </button>
-      )}
     </section>
   );
 }

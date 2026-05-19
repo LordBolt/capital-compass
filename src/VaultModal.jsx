@@ -95,12 +95,10 @@ export default function VaultModal({
   const [importing, setImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(null);
   const [menus, setMenus] = useState({
-    install: false,
     export: false,
     exportMonth: false,
     exportFull: false,
     import: false,
-    account: false,
   });
 
   const closeImportConfirm = useCallback(() => setImportConfirm(false), []);
@@ -257,17 +255,14 @@ export default function VaultModal({
           />
 
           {showInstallHelp && (
-            <VaultMenu
-              title="Install App"
-              open={menus.install}
-              onToggle={() => flipMenu('install')}
-            >
-              <article className="px-2.5 py-2 text-xs text-textMuted leading-relaxed">
+            <article className="rounded-xl px-3.5 py-3 border border-accent/25 bg-cardBg">
+              <p className="text-sm font-semibold text-textMain">Install App</p>
+              <p className="text-xs text-textMuted mt-1 leading-relaxed">
                 {isIos()
                   ? 'In Safari: Share → Add to Home Screen.'
                   : 'Browser menu → Install app, or Add to Home Screen.'}
-              </article>
-            </VaultMenu>
+              </p>
+            </article>
           )}
 
           {importing && (
@@ -312,17 +307,15 @@ export default function VaultModal({
             </p>
           </VaultMenu>
 
-          <VaultMenu title="Account" open={menus.account} onToggle={() => flipMenu('account')}>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={importing}
-              className="w-full flex items-center justify-center gap-2 px-2.5 py-2.5 rounded-lg text-sm font-semibold text-danger active:bg-danger/10 disabled:opacity-50"
-            >
-              <LogOut size={16} />
-              Sign Out
-            </button>
-          </VaultMenu>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={importing}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-danger/30 text-danger text-sm font-semibold active:bg-danger/10 disabled:opacity-50"
+          >
+            <LogOut size={16} />
+            Sign Out
+          </button>
 
           <p className="flex items-center justify-center gap-1.5 text-[11px] text-textSubtle pt-2">
             <span>Made with</span>
