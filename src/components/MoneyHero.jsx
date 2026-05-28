@@ -27,7 +27,7 @@ export default function MoneyHero({
       <section className="px-4 pt-4 pb-3 text-center">
         <p className="text-xs text-textMuted mb-2">{monthLabel}</p>
         <p className="text-[13px] text-textMuted">
-          {isNegative ? 'Over Spent' : 'Left This Month'}
+          {isNegative ? 'Overspent' : 'Left This Month'}
         </p>
         <p
           className={`money-display mt-0.5 text-[2rem] sm:text-[2.25rem] font-semibold leading-tight tracking-tight ${balanceClass}`}

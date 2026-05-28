@@ -129,6 +129,7 @@ describe('failure scenarios — refunds & budgets', () => {
     expect(stats.Fixed.spent).toBe(-1000);
     expect(stats.Fixed.isOver).toBe(false);
     expect(stats.Fixed.remaining).toBe(6000);
+    expect(stats.Fixed.usable).toBe(6000);
   });
 
   it('savings reversals reduce saved total', () => {

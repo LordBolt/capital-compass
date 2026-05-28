@@ -4,6 +4,7 @@ import { CAT_COLORS, EXPENSE_CATEGORIES, MONTH_NAMES } from '../constants';
 import { fmt } from '../utils';
 import {
   calcYearCategoryTotals,
+  calcYearFundingCoverage,
   calcYearHighlights,
   calcYearMonthSummaries,
 } from '../utils/yearStats';
@@ -66,6 +67,10 @@ export default function YearInsightsModal({
   );
 
   const highlights = useMemo(() => calcYearHighlights(monthSummaries), [monthSummaries]);
+  const fundingCoverage = useMemo(
+    () => calcYearFundingCoverage(vault.expenses, vault.monthlyConfigs, viewYear),
+    [vault.expenses, vault.monthlyConfigs, viewYear],
+  );
 
   if (!isOpen) return null;
 
@@ -118,6 +123,19 @@ export default function YearInsightsModal({
             </p>
           </article>
         </section>
+        {fundingCoverage.plannedTotal > 0 && (
+          <article className="surface-card p-4">
+            <p className={SECTION_LABEL}>Cash-Backed Budgets</p>
+            <p className="money-display text-sm font-semibold mt-1 text-textMain">
+              {vault.currency}
+              {mask(fmt(fundingCoverage.fundableTotal))} of {vault.currency}
+              {mask(fmt(fundingCoverage.plannedTotal))}
+            </p>
+            <p className="text-xs text-textMuted mt-1">
+              {fundingCoverage.coveragePct}% of yearly planned budgets were cash-backed.
+            </p>
+          </article>
+        )}
 
         {!hasAnyData && (
           <p className="text-sm text-textMuted text-center py-2">
@@ -180,7 +198,7 @@ export default function YearInsightsModal({
                       <span
                         className="block h-full rounded-full"
                         style={{
-                          width: `${Math.max(4, pct)}%`,
+                          width: `${Math.max(0, Math.min(100, pct))}%`,
                           backgroundColor: CAT_COLORS[cat],
                         }}
                       />

@@ -58,8 +58,53 @@ export function calcTotalAllocated(budgets) {
   );
 }
 
-export function calcCategoryStats(monthExpenses, budgets) {
-  const categoryStats = {};
+function allocateUsableByLiquidity(rawStats, monthNetSavings) {
+  const monthUsable = roundMoney(Math.max(0, monthNetSavings));
+  const entries = Object.entries(rawStats);
+  const totalRemaining = roundMoney(
+    entries.reduce((sum, [, stats]) => sum + Math.max(stats.remaining, 0), 0),
+  );
+
+  if (entries.length === 0) return rawStats;
+  if (monthUsable >= totalRemaining) {
+    const full = {};
+    for (const [cat, stats] of entries) {
+      full[cat] = { ...stats, usable: roundMoney(Math.max(stats.remaining, 0)) };
+    }
+    return full;
+  }
+
+  const allocated = {};
+  const parts = entries.map(([cat, stats]) => {
+    const remaining = Math.max(stats.remaining, 0);
+    if (remaining <= 0 || totalRemaining <= 0 || monthUsable <= 0) {
+      return { cat, usable: 0, remainder: 0 };
+    }
+    const exact = (monthUsable * remaining) / totalRemaining;
+    const usable = Math.floor(exact * 100) / 100;
+    return { cat, usable, remainder: exact - usable };
+  });
+
+  let assigned = roundMoney(parts.reduce((sum, p) => sum + p.usable, 0));
+  let centsLeft = Math.round((monthUsable - assigned) * 100);
+
+  parts
+    .sort((a, b) => b.remainder - a.remainder)
+    .forEach((p) => {
+      if (centsLeft <= 0 || p.usable <= 0 && p.remainder <= 0) return;
+      p.usable = roundMoney(p.usable + 0.01);
+      centsLeft -= 1;
+    });
+
+  for (const [cat, stats] of entries) {
+    const part = parts.find((p) => p.cat === cat);
+    allocated[cat] = { ...stats, usable: roundMoney(part?.usable || 0) };
+  }
+  return allocated;
+}
+
+export function calcCategoryStats(monthExpenses, budgets, monthNetSavings = Number.POSITIVE_INFINITY) {
+  const rawStats = {};
   for (const cat of EXPENSE_CATEGORIES) {
     const limit = cleanNum(budgets?.[cat]) || 0;
     if (limit === 0) continue;
@@ -74,9 +119,9 @@ export function calcCategoryStats(monthExpenses, budgets) {
     const spent = roundMoney(catSpent - catRev);
     const remaining = roundMoney(limit - spent);
     const percent = limit > 0 ? (spent / limit) * 100 : 0;
-    categoryStats[cat] = { limit, spent, remaining, percent, isOver: remaining < 0 };
+    rawStats[cat] = { limit, spent, remaining, percent, isOver: remaining < 0 };
   }
-  return categoryStats;
+  return allocateUsableByLiquidity(rawStats, monthNetSavings);
 }
 
 export function hasBudgetLimits(budgets) {

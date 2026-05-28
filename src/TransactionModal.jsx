@@ -159,6 +159,7 @@ function SegmentRow({ options, value, onChange, disabled }) {
 
 export default function TransactionModal({
   vault,
+  finance,
   isOpen,
   onClose,
   editingItem,
@@ -279,6 +280,19 @@ export default function TransactionModal({
     () => !editingItem && desc.trim() && category,
     [editingItem, desc, category],
   );
+  const outflowUsable = useMemo(() => {
+    if (!finance?.categoryStats || !category || type !== 'expense') return null;
+    const stats = finance.categoryStats[category];
+    if (!stats) return null;
+    return stats.usable;
+  }, [finance, category, type]);
+  const enteredAmount = cleanNum(amount);
+  const exceedsUsable =
+    outflowUsable != null &&
+    enteredAmount > 0 &&
+    enteredAmount > outflowUsable &&
+    !editingItem &&
+    type === 'expense';
 
   useRegisterBackClose(isOpen, onClose);
   useRegisterBackClose(deleteConfirm, closeDeleteConfirm);
@@ -423,6 +437,12 @@ export default function TransactionModal({
         <section className="space-y-5">
           {editingItem && (
             <EditEntrySummary item={editingItem} />
+          )}
+          {exceedsUsable && (
+            <article className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs text-textMain">
+              This amount is above the bucket&apos;s usable now amount ({vault.currency}
+              {liveFormat(String(outflowUsable))}). You can still save it, but month balance may go negative.
+            </article>
           )}
 
           {!editingItem && templates.length > 0 && (

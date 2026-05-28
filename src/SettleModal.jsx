@@ -10,6 +10,7 @@ export default function SettleModal({
   isOpen,
   onClose,
   pendingBalance,
+  monthAvailable = 0,
   selectedMonth,
   selectedYear,
   onSuccess,
@@ -17,17 +18,22 @@ export default function SettleModal({
 }) {
   const [amount, setAmount] = useState('');
   const [saving, setSaving] = useState(false);
+  const suggestedPayable = Math.max(0, Math.min(pendingBalance, monthAvailable));
+  const cleanAmount = cleanNum(amount);
+  const exceedsMonthAvailable = cleanAmount > suggestedPayable && suggestedPayable > 0;
 
   useEffect(() => {
-    if (isOpen) setAmount(liveFormat(pendingBalance.toString()));
-  }, [isOpen, pendingBalance]);
+    if (isOpen) {
+      const seedAmount = suggestedPayable > 0 ? suggestedPayable : pendingBalance;
+      setAmount(liveFormat(seedAmount.toString()));
+    }
+  }, [isOpen, pendingBalance, suggestedPayable]);
 
   useRegisterBackClose(isOpen, onClose);
 
   if (!isOpen) return null;
 
   const handleSave = async () => {
-    const cleanAmount = cleanNum(amount);
     if (!amount || cleanAmount <= 0) {
       onError?.('Enter a valid payment amount');
       return;
@@ -84,6 +90,10 @@ export default function SettleModal({
             {liveFormat(pendingBalance.toString())}
           </p>
           <p className="text-[10px] text-textSubtle mt-1">All-time card balance</p>
+          <p className="text-[10px] text-textMuted mt-1.5">
+            Can pay this month: {vault.currency}
+            {liveFormat(suggestedPayable.toString())}
+          </p>
         </article>
 
         <section>
@@ -106,6 +116,11 @@ export default function SettleModal({
           <p className="text-[10px] text-textSubtle mt-2">
             Payments reduce card balance without affecting category budgets.
           </p>
+          {exceedsMonthAvailable && (
+            <p className="text-[10px] text-danger mt-1.5">
+              This payment is above this month&apos;s available balance.
+            </p>
+          )}
         </section>
 
         <button

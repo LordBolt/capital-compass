@@ -44,7 +44,11 @@ export function useMonthFinance(vault, selectedMonth, selectedYear) {
     const hasRollover = hasRolloverInMonth(expenses, selectedYear, selectedMonth);
     const ccBalance = calcCcBalance(expenses);
     const { sorted: sortedExpenses, groups: groupedLedger } = groupLedgerByDate(currentMonthExpenses);
-    const categoryStats = calcCategoryStats(currentMonthExpenses, budgets);
+    const categoryStats = calcCategoryStats(currentMonthExpenses, budgets, netSavings);
+    const totalBudgetUsable = Object.values(categoryStats).reduce(
+      (sum, stats) => sum + (stats?.usable || 0),
+      0,
+    );
     const hasBudgets = hasBudgetLimits(budgets);
 
     return {
@@ -65,6 +69,7 @@ export function useMonthFinance(vault, selectedMonth, selectedYear) {
       sortedExpenses,
       groupedLedger,
       categoryStats,
+      totalBudgetUsable,
       hasBudgets,
     };
   }, [expenses, monthlyConfigs, selectedMonth, selectedYear]);

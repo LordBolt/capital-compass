@@ -1,13 +1,15 @@
 import { BarChart3, ChevronDown, Settings, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CAT_COLORS, EXPENSE_CATEGORIES, MONTH_NAMES } from '../constants';
 import { fmt } from '../utils';
 import MoneyHero from './MoneyHero';
 
 function budgetBarFill(cat, isOver) {
-  if (isOver) return 'var(--color-danger)';
+  if (isOver) return CAT_COLORS[cat] ?? '#8e8e93';
   return CAT_COLORS[cat] ?? '#8e8e93';
 }
+
+const BUDGET_MODE_STORAGE_KEY = 'cc-budget-value-mode';
 
 export default function DashboardPanel({
   finance,
@@ -26,6 +28,11 @@ export default function DashboardPanel({
   onCategoryFilter,
 }) {
   const [budgetsOpen, setBudgetsOpen] = useState(true);
+  const [budgetValueMode, setBudgetValueMode] = useState(() => {
+    if (typeof window === 'undefined') return 'proportional';
+    const saved = window.localStorage.getItem(BUDGET_MODE_STORAGE_KEY);
+    return saved === 'left' ? 'left' : 'proportional';
+  });
   const {
     totalInflow,
     totalSpent,
@@ -33,6 +40,7 @@ export default function DashboardPanel({
     ccBalance,
     totalAllocated,
     totalSaved,
+    totalBudgetUsable,
     categoryStats,
     hasBudgets,
     prevNetSavings,
@@ -41,6 +49,11 @@ export default function DashboardPanel({
   } = finance;
 
   const monthLabel = `${MONTH_NAMES[monthIndex]} ${year}`;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(BUDGET_MODE_STORAGE_KEY, budgetValueMode);
+  }, [budgetValueMode]);
 
   return (
     <section className="space-y-4 w-full">
@@ -121,7 +134,7 @@ export default function DashboardPanel({
               <h3 className="text-[15px] font-semibold text-textMain">Budgets</h3>
               <p className="text-xs text-textMuted mt-0.5">
                 {hasBudgets
-                  ? `${vault.currency}${mask(fmt(totalAllocated))} planned · ${vault.currency}${mask(fmt(totalSaved))} saved`
+                  ? `${vault.currency}${mask(fmt(totalAllocated))} planned · ${vault.currency}${mask(fmt(totalBudgetUsable))} usable now · ${vault.currency}${mask(fmt(totalSaved))} saved`
                   : 'Tap to set up budgets'}
               </p>
             </section>
@@ -142,9 +155,34 @@ export default function DashboardPanel({
 
         {budgetsOpen && (
           <section className="px-4 pb-5 space-y-5 border-t border-glassBorder pt-4 animate-fade-in">
+            <section className="flex items-center justify-end">
+              <section className="segment-track grid grid-cols-2 gap-1 p-1 rounded-xl h-9 w-full sm:w-[20rem]">
+                <button
+                  type="button"
+                  onClick={() => setBudgetValueMode('proportional')}
+                  className={`segment-item h-full rounded-lg text-[11px] font-semibold transition-colors px-2 ${
+                    budgetValueMode === 'proportional' ? 'segment-item--active' : ''
+                  }`}
+                >
+                  Proportional Share
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBudgetValueMode('left')}
+                  className={`segment-item h-full rounded-lg text-[11px] font-semibold transition-colors px-2 ${
+                    budgetValueMode === 'left' ? 'segment-item--active' : ''
+                  }`}
+                >
+                  Bucket Left
+                </button>
+              </section>
+            </section>
             {EXPENSE_CATEGORIES.filter((cat) => categoryStats[cat]).map((cat) => {
               const stats = categoryStats[cat];
               const capped = Math.max(0, Math.min(stats.percent, 100));
+              const bucketLeft = Math.max(stats.remaining, 0);
+              const primaryValue =
+                budgetValueMode === 'proportional' ? stats.usable : bucketLeft;
               return (
                 <button
                   key={cat}
@@ -168,10 +206,19 @@ export default function DashboardPanel({
                       }`}
                     >
                       {vault.currency}
-                      {mask(fmt(Math.abs(stats.remaining)))}{' '}
-                      <span className="text-xs font-normal">{stats.isOver ? 'Over' : 'left'}</span>
+                      {mask(fmt(stats.isOver ? Math.abs(stats.remaining) : primaryValue))}{' '}
+                      <span className="text-xs font-normal">
+                        {stats.isOver ? 'Over Budget' : budgetValueMode === 'proportional' ? 'Proportional Share' : 'Bucket Left'}
+                      </span>
                     </span>
                   </section>
+                  {!stats.isOver && (
+                    <p className="text-[11px] text-textSubtle -mt-1 mb-2 tabular-nums">
+                      Proportional: {vault.currency}
+                      {mask(fmt(stats.usable))} · Bucket Left: {vault.currency}
+                      {mask(fmt(bucketLeft))}
+                    </p>
+                  )}
                   <span className="h-3 w-full bg-fill rounded-full block overflow-hidden">
                     <span
                       className="h-full block rounded-full transition-[width] duration-500 ease-out"

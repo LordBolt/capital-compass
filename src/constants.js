@@ -20,7 +20,7 @@ export const CAT_COLORS = {
   Fixed: '#5b8def', // rent, bills, subscriptions
   Survival: '#34c759', // groceries, essentials
   Lifestyle: '#5ac8fa', // dining, shopping, fun
-  Irregular: '#ff9500', // one-offs, repairs, surprises
+  Irregular: '#ff9f0a', // one-offs, repairs, surprises
   Savings: '#30b0c7', // money set aside
 };
 

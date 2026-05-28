@@ -134,6 +134,31 @@ describe('financeMath', () => {
     expect(stats.Lifestyle.spent).toBe(2500);
     expect(stats.Lifestyle.isOver).toBe(true);
     expect(stats.Lifestyle.remaining).toBe(-500);
+    expect(stats.Lifestyle.usable).toBe(0);
+  });
+
+  it('caps bucket usable by month net savings', () => {
+    const monthExpenses = [{ type: 'expense', category: 'Survival', amount: '5,000' }];
+    const stats = calcCategoryStats(monthExpenses, { Survival: '8,000' }, 1500);
+    expect(stats.Survival.remaining).toBe(3000);
+    expect(stats.Survival.usable).toBe(1500);
+  });
+
+  it('distributes usable proportionally across buckets', () => {
+    const monthExpenses = [
+      { type: 'expense', category: 'Survival', amount: '5,000' },
+      { type: 'expense', category: 'Lifestyle', amount: '3,000' },
+    ];
+    const stats = calcCategoryStats(
+      monthExpenses,
+      { Survival: '8,000', Lifestyle: '7,000' },
+      3000,
+    );
+    expect(stats.Survival.remaining).toBe(3000);
+    expect(stats.Lifestyle.remaining).toBe(4000);
+    expect(stats.Survival.usable).toBeCloseTo(1285.71, 2);
+    expect(stats.Lifestyle.usable).toBeCloseTo(1714.29, 2);
+    expect(stats.Survival.usable + stats.Lifestyle.usable).toBe(3000);
   });
 
   it('detects budget limits excluding empty savings', () => {

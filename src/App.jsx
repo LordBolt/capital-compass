@@ -362,6 +362,7 @@ function MainApp() {
       />
       <TransactionModal
         vault={vault}
+        finance={finance}
         isOpen={showTransactionModal}
         onClose={closeTransactionModal}
         editingItem={editingItem}
@@ -386,6 +387,7 @@ function MainApp() {
         isOpen={showSettleModal}
         onClose={() => setShowSettleModal(false)}
         pendingBalance={finance.ccBalance}
+        monthAvailable={Math.max(0, finance.netSavings)}
         selectedMonth={selectedMonth}
         selectedYear={selectedYear}
         onSuccess={(msg) => notify(msg || 'Payment recorded')}
@@ -406,7 +408,7 @@ function MainApp() {
         onClose={() => setRolloverConfirm(false)}
         onConfirm={executeRollover}
         title="Move last month's balance?"
-        message={`Add ${vault.currency}${fmt(finance.prevNetSavings)} from ${MONTH_NAMES[finance.prevMonth]} as income for ${MONTH_NAMES[selectedMonth]}.`}
+        message={`Add ${vault.currency}${fmt(finance.prevNetSavings)} actual surplus from ${MONTH_NAMES[finance.prevMonth]} as income for ${MONTH_NAMES[selectedMonth]}.`}
         confirmLabel="Move balance"
       />
     </section>
