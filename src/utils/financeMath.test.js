@@ -17,6 +17,8 @@ import {
   hasRolloverInMonth,
   wouldCcDeleteCauseNegativeBalance,
   filterMonthExpenses,
+  isBudgetLiquidityConstrained,
+  isBucketUsableBelowRemaining,
 } from './financeMath';
 import { cleanNum, fmt } from '../utils';
 
@@ -176,6 +178,27 @@ describe('financeMath', () => {
     const stats = calcCategoryStats(monthExpenses, { Survival: '8,000' }, 1500);
     expect(stats.Survival.remaining).toBe(3000);
     expect(stats.Survival.usable).toBe(1500);
+  });
+
+  it('detects when proportional view is needed', () => {
+    const constrained = calcCategoryStats(
+      [
+        { type: 'expense', category: 'Survival', amount: '5,000' },
+        { type: 'expense', category: 'Lifestyle', amount: '3,000' },
+      ],
+      { Survival: '8,000', Lifestyle: '7,000' },
+      3000,
+    );
+    expect(isBudgetLiquidityConstrained(constrained)).toBe(true);
+    expect(isBucketUsableBelowRemaining(constrained.Survival)).toBe(true);
+
+    const full = calcCategoryStats(
+      [{ type: 'expense', category: 'Survival', amount: '1,000' }],
+      { Survival: '8,000' },
+      50000,
+    );
+    expect(isBudgetLiquidityConstrained(full)).toBe(false);
+    expect(isBucketUsableBelowRemaining(full.Survival)).toBe(false);
   });
 
   it('distributes usable proportionally across buckets', () => {

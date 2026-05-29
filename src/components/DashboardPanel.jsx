@@ -1,7 +1,8 @@
 import { BarChart3, ChevronDown, Settings, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CAT_COLORS, EXPENSE_CATEGORIES, MONTH_NAMES } from '../constants';
 import { fmt } from '../utils';
+import { isBudgetLiquidityConstrained, isBucketUsableBelowRemaining } from '../utils/financeMath';
 import MoneyHero from './MoneyHero';
 
 function budgetBarFill(cat, isOver) {
@@ -29,9 +30,9 @@ export default function DashboardPanel({
 }) {
   const [budgetsOpen, setBudgetsOpen] = useState(true);
   const [budgetValueMode, setBudgetValueMode] = useState(() => {
-    if (typeof window === 'undefined') return 'proportional';
+    if (typeof window === 'undefined') return 'left';
     const saved = window.localStorage.getItem(BUDGET_MODE_STORAGE_KEY);
-    return saved === 'left' ? 'left' : 'proportional';
+    return saved === 'proportional' ? 'proportional' : 'left';
   });
   const {
     totalInflow,
@@ -49,6 +50,19 @@ export default function DashboardPanel({
   } = finance;
 
   const monthLabel = `${MONTH_NAMES[monthIndex]} ${year}`;
+
+  const showProportionalOption = useMemo(
+    () => isBudgetLiquidityConstrained(categoryStats),
+    [categoryStats],
+  );
+
+  const displayMode = showProportionalOption ? budgetValueMode : 'left';
+
+  useEffect(() => {
+    if (!showProportionalOption && budgetValueMode === 'proportional') {
+      setBudgetValueMode('left');
+    }
+  }, [showProportionalOption, budgetValueMode]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -155,34 +169,36 @@ export default function DashboardPanel({
 
         {budgetsOpen && (
           <section className="px-4 pb-5 space-y-5 border-t border-glassBorder pt-4 animate-fade-in">
-            <section className="flex items-center justify-end">
-              <section className="segment-track grid grid-cols-2 gap-1 p-1 rounded-xl h-9 w-full sm:w-[20rem]">
-                <button
-                  type="button"
-                  onClick={() => setBudgetValueMode('proportional')}
-                  className={`segment-item h-full rounded-lg text-[11px] font-semibold transition-colors px-2 ${
-                    budgetValueMode === 'proportional' ? 'segment-item--active' : ''
-                  }`}
-                >
-                  Proportional Share
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBudgetValueMode('left')}
-                  className={`segment-item h-full rounded-lg text-[11px] font-semibold transition-colors px-2 ${
-                    budgetValueMode === 'left' ? 'segment-item--active' : ''
-                  }`}
-                >
-                  Bucket Left
-                </button>
+            {showProportionalOption && (
+              <section className="flex items-center justify-end">
+                <section className="segment-track grid grid-cols-2 gap-1 p-1 rounded-xl h-9 w-full sm:w-[20rem]">
+                  <button
+                    type="button"
+                    onClick={() => setBudgetValueMode('proportional')}
+                    className={`segment-item h-full rounded-lg text-[11px] font-semibold transition-colors px-2 ${
+                      displayMode === 'proportional' ? 'segment-item--active' : ''
+                    }`}
+                  >
+                    Proportional Share
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBudgetValueMode('left')}
+                    className={`segment-item h-full rounded-lg text-[11px] font-semibold transition-colors px-2 ${
+                      displayMode === 'left' ? 'segment-item--active' : ''
+                    }`}
+                  >
+                    Bucket Left
+                  </button>
+                </section>
               </section>
-            </section>
+            )}
             {EXPENSE_CATEGORIES.filter((cat) => categoryStats[cat]).map((cat) => {
               const stats = categoryStats[cat];
               const capped = Math.max(0, Math.min(stats.percent, 100));
               const bucketLeft = Math.max(stats.remaining, 0);
-              const primaryValue =
-                budgetValueMode === 'proportional' ? stats.usable : bucketLeft;
+              const showBucketComparison = isBucketUsableBelowRemaining(stats);
+              const primaryValue = displayMode === 'proportional' ? stats.usable : bucketLeft;
               return (
                 <button
                   key={cat}
@@ -208,11 +224,15 @@ export default function DashboardPanel({
                       {vault.currency}
                       {mask(fmt(stats.isOver ? Math.abs(stats.remaining) : primaryValue))}{' '}
                       <span className="text-xs font-normal">
-                        {stats.isOver ? 'Over Budget' : budgetValueMode === 'proportional' ? 'Proportional Share' : 'Bucket Left'}
+                        {stats.isOver
+                          ? 'Over Budget'
+                          : displayMode === 'proportional'
+                            ? 'Proportional Share'
+                            : 'Bucket Left'}
                       </span>
                     </span>
                   </section>
-                  {!stats.isOver && (
+                  {!stats.isOver && showBucketComparison && (
                     <p className="text-[11px] text-textSubtle -mt-1 mb-2 tabular-nums">
                       Proportional: {vault.currency}
                       {mask(fmt(stats.usable))} · Bucket Left: {vault.currency}

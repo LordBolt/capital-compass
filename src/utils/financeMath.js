@@ -130,6 +130,33 @@ export function hasBudgetLimits(budgets) {
     .some((cat) => cleanNum(budgets[cat]) > 0);
 }
 
+/** Sum of positive bucket headroom across categories. */
+export function totalBucketRemaining(categoryStats) {
+  return roundMoney(
+    Object.values(categoryStats || {}).reduce(
+      (sum, stats) => sum + Math.max(stats?.remaining ?? 0, 0),
+      0,
+    ),
+  );
+}
+
+/** True when month cash is split across buckets (usable < total bucket left). */
+export function isBudgetLiquidityConstrained(categoryStats) {
+  const remaining = totalBucketRemaining(categoryStats);
+  if (remaining <= 0) return false;
+  const totalUsable = roundMoney(
+    Object.values(categoryStats || {}).reduce((sum, stats) => sum + (stats?.usable ?? 0), 0),
+  );
+  return totalUsable < remaining;
+}
+
+/** True when this bucket's share of cash is below its budget headroom. */
+export function isBucketUsableBelowRemaining(stats) {
+  if (!stats) return false;
+  const bucketLeft = roundMoney(Math.max(stats.remaining, 0));
+  return bucketLeft > 0 && roundMoney(stats.usable) < bucketLeft;
+}
+
 export function groupLedgerByDate(expenses) {
   if (!expenses.length) {
     return { sorted: [], groups: [] };
