@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { liveFormat, cleanNum, fmt } from './utils';
 import { BUDGET_CATEGORIES, MONTH_NAMES } from './constants';
 import { getPrevMonth, resolveMonthlyConfig } from './utils/monthKeys';
 import { calcTotalAllocated } from './utils/financeMath';
 import { useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
+import ConfirmDialog from './components/ConfirmDialog';
 
 export default function MonthlyConfigModal({
   vault,
@@ -18,6 +19,7 @@ export default function MonthlyConfigModal({
   onError,
 }) {
   const [saving, setSaving] = useState(false);
+  const [resetConfirm, setResetConfirm] = useState(false);
   const [income, setIncome] = useState('');
   const [budgets, setBudgets] = useState({});
 
@@ -44,6 +46,16 @@ export default function MonthlyConfigModal({
   }, [isOpen, selectedMonth, year, vault.monthlyConfigs]);
 
   useRegisterBackClose(isOpen, onClose);
+  useRegisterBackClose(resetConfirm, () => setResetConfirm(false));
+
+  const applyEmptyConfig = useCallback(() => {
+    setIncome('');
+    const cleared = {};
+    [...BUDGET_CATEGORIES, 'Savings'].forEach((cat) => {
+      cleared[cat] = '';
+    });
+    setBudgets(cleared);
+  }, []);
 
   const totalAllocated = useMemo(() => {
     const parsed = {};
@@ -55,6 +67,15 @@ export default function MonthlyConfigModal({
 
   const incomeNum = cleanNum((income || '').replace(/,/g, ''));
   const overIncome = incomeNum > 0 && totalAllocated > incomeNum;
+
+  const hasSavedConfig = useMemo(() => {
+    const { config } = resolveMonthlyConfig(vault.monthlyConfigs, year, selectedMonth);
+    const hasIncome = cleanNum(config.income || '0') > 0;
+    const hasLimits = [...BUDGET_CATEGORIES, 'Savings'].some(
+      (cat) => cleanNum(config.budgets?.[cat] || '0') > 0,
+    );
+    return hasIncome || hasLimits;
+  }, [vault.monthlyConfigs, year, selectedMonth]);
 
   if (!isOpen) return null;
 
@@ -76,6 +97,24 @@ export default function MonthlyConfigModal({
       : '';
     setBudgets(loaded);
     onSuccess?.('Copied income and limits from last month');
+  };
+
+  const handleResetMonth = async () => {
+    setSaving(true);
+    try {
+      const { deleted } = await vault.clearMonthlyConfig(year, selectedMonth);
+      if (deleted === 0) {
+        onError?.('No saved setup for this month');
+        throw new Error('Nothing to reset');
+      }
+      applyEmptyConfig();
+      onSuccess?.('Month setup cleared');
+    } catch (err) {
+      onError?.(err.message || 'Could not reset month setup');
+      throw err;
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleSave = async () => {
@@ -181,13 +220,25 @@ export default function MonthlyConfigModal({
           </section>
         </section>
 
-        <button
-          type="button"
-          onClick={handleCopyFromPrevMonth}
-          className="w-full py-3 rounded-xl border border-glassBorder text-sm font-semibold text-accent active:bg-fill/40"
-        >
-          Copy from Last Month
-        </button>
+        <section className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={handleCopyFromPrevMonth}
+            className="w-full py-3 rounded-xl border border-glassBorder text-sm font-semibold text-accent active:bg-fill/40"
+          >
+            Copy from Last Month
+          </button>
+          {hasSavedConfig && (
+            <button
+              type="button"
+              onClick={() => setResetConfirm(true)}
+              disabled={saving}
+              className="w-full py-3 rounded-xl border border-danger/30 text-sm font-semibold text-danger active:bg-danger/10 disabled:opacity-50"
+            >
+              Reset month setup
+            </button>
+          )}
+        </section>
 
         <button
           type="button"
@@ -198,6 +249,16 @@ export default function MonthlyConfigModal({
           {saving ? 'Saving…' : 'Save Configuration'}
         </button>
       </section>
+
+      <ConfirmDialog
+        isOpen={resetConfirm}
+        onClose={() => setResetConfirm(false)}
+        onConfirm={handleResetMonth}
+        title="Reset month setup?"
+        message={`Clear base income and category limits for ${monthName} ${year}. Ledger entries are not affected.`}
+        confirmLabel="Reset setup"
+        danger
+      />
     </ModalShell>
   );
 }

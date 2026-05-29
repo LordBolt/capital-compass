@@ -3,6 +3,7 @@ import {
   formatMonthKey,
   legacyMonthKey,
   resolveMonthlyConfig,
+  monthlyConfigDocIdsToDelete,
   rolloverTransactionId,
   normalizeImportMonthKey,
 } from './monthKeys';
@@ -30,9 +31,25 @@ describe('monthKeys', () => {
     const configs = {
       '2026-4': { income: '50000', budgets: { Fixed: '10000' } },
     };
-    const { config, fromLegacy } = resolveMonthlyConfig(configs, 2026, 4);
+    const { config, fromLegacy, storageKey } = resolveMonthlyConfig(configs, 2026, 4);
     expect(fromLegacy).toBe(true);
+    expect(storageKey).toBe('2026-4');
     expect(config.income).toBe('50000');
+  });
+
+  it('lists all stored doc ids when legacy and canonical both exist', () => {
+    const configs = {
+      '2026-4': { income: '1' },
+      '2026-05': { income: '2' },
+    };
+    expect(monthlyConfigDocIdsToDelete(configs, 2026, 4).sort()).toEqual(['2026-05', '2026-4']);
+  });
+
+  it('storageKey points at legacy doc when canonical is missing', () => {
+    const configs = { '2026-4': { income: '50000' } };
+    const { storageKey } = resolveMonthlyConfig(configs, 2026, 4);
+    expect(storageKey).toBe('2026-4');
+    expect(monthlyConfigDocIdsToDelete(configs, 2026, 4)).toEqual(['2026-4']);
   });
 
   it('prefers canonical over legacy', () => {
@@ -98,6 +115,23 @@ describe('financeMath', () => {
     expect(totalInflow).toBe(50500);
     expect(totalSpent).toBe(800);
     expect(netSavings).toBe(49700);
+  });
+
+  it('income receipt methods (UPI, Bank, Cash) do not affect card balance', () => {
+    const expenses = [
+      { type: 'income', method: 'UPI', amount: '50,000' },
+      { type: 'income', method: 'Bank', amount: '10,000' },
+      { type: 'income', method: 'Cash', amount: '5,000' },
+      { type: 'expense', method: 'Credit Card', amount: '2,000' },
+    ];
+    expect(calcCcBalance(expenses)).toBe(2000);
+    const { totalInflow } = calcMonthTotals(
+      expenses.map((e) => ({ ...e, month: 4, year: 2026 })),
+      4,
+      2026,
+      '0',
+    );
+    expect(totalInflow).toBe(65000);
   });
 
   it('credit card balance with payment and reversal', () => {

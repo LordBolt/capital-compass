@@ -63,10 +63,46 @@ export function mergePendingIntoConfigs(configs, pendingOps) {
   return next;
 }
 
+export const FIRESTORE_WRITE_TIMEOUT_MS = 5000;
+
+export function isOfflineForSync() {
+  return typeof navigator !== 'undefined' && !navigator.onLine;
+}
+
 export function shouldQueueWrite(err) {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  if (isOfflineForSync()) return true;
   const code = err?.code ?? '';
   if (code === 'unavailable' || code === 'network-request-failed') return true;
   const msg = String(err?.message ?? '').toLowerCase();
-  return msg.includes('network') || msg.includes('offline') || msg.includes('failed to fetch');
+  return (
+    msg.includes('network') ||
+    msg.includes('offline') ||
+    msg.includes('failed to fetch') ||
+    msg.includes('timed out')
+  );
+}
+
+/** Race a Firestore write; resolves when done or rejects when queue-worthy. */
+export async function runFirestoreWrite(writeFn, timeoutMs = FIRESTORE_WRITE_TIMEOUT_MS) {
+  if (isOfflineForSync()) {
+    const err = new Error('offline');
+    err.code = 'unavailable';
+    throw err;
+  }
+
+  let timer;
+  try {
+    await Promise.race([
+      writeFn(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          const err = new Error('Write timed out');
+          err.code = 'unavailable';
+          reject(err);
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }

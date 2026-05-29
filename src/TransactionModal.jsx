@@ -9,6 +9,8 @@ import {
   INCOME_CATEGORIES,
   PAYMENT_METHODS,
   DEFAULT_PAYMENT_METHOD,
+  INCOME_RECEIPT_METHODS,
+  DEFAULT_INCOME_RECEIPT_METHOD,
   getDefaultDescriptionForCategory,
 } from './constants';
 import { newExpenseId } from './utils/ids';
@@ -81,7 +83,7 @@ function EditEntrySummary({ item }) {
           ·
         </span>
         <span style={{ color: colorForEntryPart(item, 'category') }}>{item.category}</span>
-        {item.method && item.type !== 'income' && (
+        {item.method && (
           <>
             <span className="text-textSubtle" aria-hidden>
               ·
@@ -131,6 +133,16 @@ function CategoryList({ categories, colors, value, onChange, disabled }) {
       })}
     </section>
   );
+}
+
+function resolveMethodForType(entryType, rawMethod) {
+  if (entryType === 'income') {
+    return INCOME_RECEIPT_METHODS.includes(rawMethod) ? rawMethod : DEFAULT_INCOME_RECEIPT_METHOD;
+  }
+  if (entryType === 'expense' || entryType === 'reversal') {
+    return PAYMENT_METHODS.includes(rawMethod) ? rawMethod : DEFAULT_PAYMENT_METHOD;
+  }
+  return rawMethod || DEFAULT_PAYMENT_METHOD;
 }
 
 function SegmentRow({ options, value, onChange, disabled }) {
@@ -186,6 +198,13 @@ export default function TransactionModal({
   const maxDateStr = `${yyyy}-${mm}-${String(lastDay).padStart(2, '0')}`;
 
   const isOutflow = type === 'expense' || type === 'reversal';
+  const isIncome = type === 'income';
+  const methodOptions = isIncome ? INCOME_RECEIPT_METHODS : PAYMENT_METHODS;
+  const methodValue = methodOptions.includes(method)
+    ? method
+    : isIncome
+      ? DEFAULT_INCOME_RECEIPT_METHOD
+      : DEFAULT_PAYMENT_METHOD;
   const activeCategories = isOutflow ? OUTFLOW_CATEGORIES : INCOME_CATEGORIES;
   const activeColors = isOutflow ? CAT_COLORS : INCOME_COLORS;
 
@@ -211,11 +230,14 @@ export default function TransactionModal({
       setDesc(editingItem.desc);
       setCategory(editingItem.category);
       setMethod(
-        editingItem.method ||
-          (typeof window !== 'undefined'
-            ? localStorage.getItem(METHOD_STORAGE_KEY)
-            : null) ||
-          DEFAULT_PAYMENT_METHOD,
+        resolveMethodForType(
+          editingItem.type,
+          editingItem.method ||
+            (typeof window !== 'undefined'
+              ? localStorage.getItem(METHOD_STORAGE_KEY)
+              : null) ||
+            DEFAULT_PAYMENT_METHOD,
+        ),
       );
       const d = new Date(editingItem.timestamp);
       setDateVal(
@@ -248,10 +270,11 @@ export default function TransactionModal({
   }, []);
 
   const applyTemplate = useCallback((tpl) => {
-    setType(tpl.type || 'expense');
+    const tplType = tpl.type || 'expense';
+    setType(tplType);
     setCategory(tpl.category || '');
     setDesc(tpl.desc || '');
-    setMethod(tpl.method || DEFAULT_PAYMENT_METHOD);
+    setMethod(resolveMethodForType(tplType, tpl.method || DEFAULT_PAYMENT_METHOD));
     if (tpl.amount) setAmount(liveFormat(String(tpl.amount)));
   }, []);
 
@@ -398,7 +421,7 @@ export default function TransactionModal({
       desc,
       amount: finalAmount,
       category,
-      method: isOutflow ? method : DEFAULT_PAYMENT_METHOD,
+      method: isOutflow || isIncome ? methodValue : DEFAULT_PAYMENT_METHOD,
       type,
       timestamp: finalTimestamp,
       month: entryDate.getMonth(),
@@ -406,8 +429,8 @@ export default function TransactionModal({
       displayDate: entryDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
     };
 
-    if (isOutflow && method) {
-      localStorage.setItem(METHOD_STORAGE_KEY, method);
+    if (isOutflow && methodValue) {
+      localStorage.setItem(METHOD_STORAGE_KEY, methodValue);
     }
 
     setSaving(true);
@@ -477,6 +500,7 @@ export default function TransactionModal({
                 onChange={(id) => {
                   setType(id);
                   setCategory('');
+                  setMethod((m) => resolveMethodForType(id, m));
                 }}
               />
             </section>
@@ -567,12 +591,14 @@ export default function TransactionModal({
                 />
               </section>
 
-              {isOutflow && (
+              {(isOutflow || isIncome) && (
                 <section>
-                  <label className={FIELD_LABEL}>Payment method</label>
+                  <label className={FIELD_LABEL}>
+                    {isIncome ? 'Received via' : 'Payment method'}
+                  </label>
                   <SegmentRow
-                    options={PAYMENT_METHODS.map((pm) => ({ id: pm, label: pm }))}
-                    value={method}
+                    options={methodOptions.map((pm) => ({ id: pm, label: pm }))}
+                    value={methodValue}
                     onChange={setMethod}
                   />
                 </section>
@@ -600,7 +626,7 @@ export default function TransactionModal({
                   label: desc.trim().slice(0, 24),
                   type,
                   category,
-                  method: isOutflow ? method : DEFAULT_PAYMENT_METHOD,
+                  method: isOutflow || isIncome ? methodValue : DEFAULT_PAYMENT_METHOD,
                   desc: desc.trim(),
                   amount: amount.replace(/,/g, ''),
                 });

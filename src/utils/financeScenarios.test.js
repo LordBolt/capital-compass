@@ -98,6 +98,18 @@ describe('failure scenarios — payment & card logic', () => {
     expect(wouldCcDeleteCauseNegativeBalance(expenses, expenses[0])).toBe(false);
   });
 
+  it('salary via bank transfer does not change card owed', () => {
+    const may = { month: 4, year: 2026 };
+    const expenses = [
+      { ...may, type: 'income', method: 'Bank', category: 'Salary', amount: '80,000' },
+      { ...may, type: 'expense', method: 'Credit Card', category: 'Lifestyle', amount: '3,000' },
+    ];
+    expect(calcCcBalance(expenses)).toBe(3000);
+    const { totalInflow, netSavings } = calcMonthTotals(expenses, 4, 2026, '0');
+    expect(totalInflow).toBe(80000);
+    expect(netSavings).toBe(77000);
+  });
+
   it('upi spend does not affect card balance', () => {
     const expenses = [
       { type: 'expense', method: 'UPI', amount: '99999' },

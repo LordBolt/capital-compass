@@ -68,6 +68,7 @@ function MainApp() {
   const [showSettleModal, setShowSettleModal] = useState(false);
   const [showYearInsights, setShowYearInsights] = useState(false);
   const [rolloverConfirm, setRolloverConfirm] = useState(false);
+  const [ledgerResetConfirm, setLedgerResetConfirm] = useState(false);
   const [ledgerSearch, setLedgerSearch] = useState('');
   const [ledgerFilter, setLedgerFilter] = useState(null);
   const [isOnline, setIsOnline] = useState(
@@ -206,6 +207,7 @@ function MainApp() {
   const closeSettle = useCallback(() => setShowSettleModal(false), []);
   const closeYearInsights = useCallback(() => setShowYearInsights(false), []);
   const closeRolloverConfirm = useCallback(() => setRolloverConfirm(false), []);
+  const closeLedgerResetConfirm = useCallback(() => setLedgerResetConfirm(false), []);
 
   useRegisterBackClose(showTransactionModal, closeTransactionModal);
   useRegisterBackClose(showVault, closeVault);
@@ -213,6 +215,7 @@ function MainApp() {
   useRegisterBackClose(showSettleModal, closeSettle);
   useRegisterBackClose(showYearInsights, closeYearInsights);
   useRegisterBackClose(rolloverConfirm, closeRolloverConfirm);
+  useRegisterBackClose(ledgerResetConfirm, closeLedgerResetConfirm);
 
   const handleRetrySync = useCallback(async () => {
     const { synced, failed } = await vault.retryPendingSync();
@@ -226,6 +229,25 @@ function MainApp() {
       notify('Still offline — try again when connected', 'error');
     }
   }, [vault, notify]);
+
+  const executeClearMonthLedger = async () => {
+    const count = finance.sortedExpenses.length;
+    if (count === 0) {
+      notify('No entries to clear for this month', 'error');
+      throw new Error('Empty month');
+    }
+    try {
+      const { deleted } = await vault.clearMonthTransactions(selectedMonth, selectedYear);
+      setLedgerSearch('');
+      setLedgerFilter(null);
+      notify(
+        deleted === 1 ? '1 entry removed' : `${deleted} entries removed`,
+      );
+    } catch (err) {
+      notify(err.message || 'Could not clear ledger', 'error');
+      throw err;
+    }
+  };
 
   const executeRollover = async () => {
     if (finance.hasRollover) {
@@ -337,6 +359,7 @@ function MainApp() {
               onSearchChange={setLedgerSearch}
               ledgerFilter={ledgerFilter}
               onClearFilter={clearLedgerFilter}
+              onResetMonth={() => setLedgerResetConfirm(true)}
               onEdit={(item) => {
                 setEditingItem(item);
                 setShowTransactionModal(true);
@@ -410,6 +433,15 @@ function MainApp() {
         title="Move last month's balance?"
         message={`Add ${vault.currency}${fmt(finance.prevNetSavings)} actual surplus from ${MONTH_NAMES[finance.prevMonth]} as income for ${MONTH_NAMES[selectedMonth]}.`}
         confirmLabel="Move balance"
+      />
+      <ConfirmDialog
+        isOpen={ledgerResetConfirm}
+        onClose={closeLedgerResetConfirm}
+        onConfirm={executeClearMonthLedger}
+        title="Clear this month's ledger?"
+        message={`Permanently delete all ${finance.sortedExpenses.length} entries for ${monthLabel}. Month setup (income and budgets) is not affected.`}
+        confirmLabel="Clear ledger"
+        danger
       />
     </section>
   );

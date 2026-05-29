@@ -18,7 +18,9 @@ export function isCurrentMonth(monthIndex, year) {
   return now.getMonth() === monthIndex && now.getFullYear() === year;
 }
 
-const emptyConfig = () => ({ income: '', budgets: {} });
+export const emptyMonthConfig = () => ({ income: '', budgets: {} });
+
+const emptyConfig = emptyMonthConfig;
 
 /**
  * Reads month config from canonical or legacy keys.
@@ -31,34 +33,60 @@ export function resolveMonthlyConfig(configs, year, monthIndex) {
   if (monthIndex === 9) {
     const octLegacy = `${year}-9`;
     if (configs[octLegacy]) {
-      return { key: canonical, config: configs[octLegacy], fromLegacy: true };
+      return {
+        key: canonical,
+        storageKey: octLegacy,
+        config: configs[octLegacy],
+        fromLegacy: true,
+      };
     }
     if (configs[canonical]) {
-      return { key: canonical, config: configs[canonical], fromLegacy: false };
+      return { key: canonical, storageKey: canonical, config: configs[canonical], fromLegacy: false };
     }
-    return { key: canonical, config: emptyConfig(), fromLegacy: false };
+    return { key: canonical, storageKey: canonical, config: emptyConfig(), fromLegacy: false };
   }
 
   if (configs[canonical]) {
-    return { key: canonical, config: configs[canonical], fromLegacy: false };
+    return { key: canonical, storageKey: canonical, config: configs[canonical], fromLegacy: false };
   }
 
   if (monthIndex <= 8) {
     const leg = legacyMonthKey(year, monthIndex);
     if (configs[leg]) {
-      return { key: canonical, config: configs[leg], fromLegacy: true };
+      return { key: canonical, storageKey: leg, config: configs[leg], fromLegacy: true };
     }
   }
 
   if (monthIndex === 10 && configs[`${year}-10`]) {
-    return { key: canonical, config: configs[`${year}-10`], fromLegacy: true };
+    return {
+      key: canonical,
+      storageKey: `${year}-10`,
+      config: configs[`${year}-10`],
+      fromLegacy: true,
+    };
   }
 
   if (monthIndex === 11 && configs[`${year}-11`]) {
-    return { key: canonical, config: configs[`${year}-11`], fromLegacy: true };
+    return {
+      key: canonical,
+      storageKey: `${year}-11`,
+      config: configs[`${year}-11`],
+      fromLegacy: true,
+    };
   }
 
-  return { key: canonical, config: emptyConfig(), fromLegacy: false };
+  return { key: canonical, storageKey: canonical, config: emptyConfig(), fromLegacy: false };
+}
+
+/** Firestore doc ids to remove when clearing a month (all known key shapes for that month). */
+export function monthlyConfigDocIdsToDelete(configs, year, monthIndex) {
+  const canonical = formatMonthKey(year, monthIndex);
+  const candidates = [canonical];
+  if (monthIndex <= 8) candidates.push(legacyMonthKey(year, monthIndex));
+  if (monthIndex === 9) candidates.push(`${year}-9`);
+  if (monthIndex === 10) candidates.push(`${year}-10`);
+  if (monthIndex === 11) candidates.push(`${year}-11`);
+  return [...new Set(candidates.filter((id) => configs[id]))];
 }
 
 /** Stable id for a rollover into a given month. */

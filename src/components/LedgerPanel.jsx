@@ -1,3 +1,4 @@
+import { RotateCcw } from 'lucide-react';
 import { CAT_COLORS, INCOME_COLORS } from '../constants';
 import { fmt } from '../utils';
 import LedgerToolbar from './LedgerToolbar';
@@ -14,15 +15,29 @@ export default function LedgerPanel({
   onSearchChange,
   ledgerFilter,
   onClearFilter,
+  onResetMonth,
 }) {
   return (
     <section className="w-full pb-28 md:pb-8">
-      <header className="mb-2">
-        <h2 className="text-xl font-semibold text-textMain">Ledger</h2>
-        <p className="text-sm text-textMuted mt-0.5">
-          {monthLabel} · {entryCount} {entryCount === 1 ? 'entry' : 'entries'}
-          {totalCount !== entryCount ? ` (of ${totalCount})` : ''}
-        </p>
+      <header className="mb-2 flex items-start justify-between gap-3">
+        <section>
+          <h2 className="text-xl font-semibold text-textMain">Ledger</h2>
+          <p className="text-sm text-textMuted mt-0.5">
+            {monthLabel} · {entryCount} {entryCount === 1 ? 'entry' : 'entries'}
+            {totalCount !== entryCount ? ` (of ${totalCount})` : ''}
+          </p>
+        </section>
+        {totalCount > 0 && onResetMonth && (
+          <button
+            type="button"
+            onClick={onResetMonth}
+            className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border border-glassBorder text-xs font-semibold text-danger active:bg-danger/10"
+            aria-label={`Clear all ledger entries for ${monthLabel}`}
+          >
+            <RotateCcw size={14} aria-hidden />
+            Reset
+          </button>
+        )}
       </header>
 
       <LedgerToolbar

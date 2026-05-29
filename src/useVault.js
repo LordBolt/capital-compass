@@ -1,7 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
-import { normalizeImportMonthKey } from './utils/monthKeys';
+import {
+  matchesMonthYear,
+  monthlyConfigDocIdsToDelete,
+  normalizeImportMonthKey,
+} from './utils/monthKeys';
 import {
   appendPendingOp,
   loadPendingOps,
@@ -9,6 +13,7 @@ import {
   mergePendingIntoExpenses,
   removePendingOp,
   shouldQueueWrite,
+  runFirestoreWrite,
 } from './utils/pendingSyncStorage';
 
 const BATCH_SIZE = 400;
@@ -128,16 +133,21 @@ export function useVault(user) {
     async (collectionName, docId, data, merge = false) => {
       if (!user || !db) throw new Error('Not signed in');
       const ref = doc(db, 'users', user.uid, collectionName, String(docId));
+      const queuePayload = {
+        type: 'set',
+        collection: collectionName,
+        docId: String(docId),
+        data,
+        merge,
+      };
       try {
-        if (merge) {
-          await setDoc(ref, data, { merge: true });
-        } else {
-          await setDoc(ref, data);
-        }
+        await runFirestoreWrite(() =>
+          merge ? setDoc(ref, data, { merge: true }) : setDoc(ref, data),
+        );
         return { queued: false };
       } catch (err) {
         if (shouldQueueWrite(err)) {
-          queueWrite({ type: 'set', collection: collectionName, docId: String(docId), data, merge });
+          queueWrite(queuePayload);
           return { queued: true };
         }
         throw err;
@@ -150,12 +160,17 @@ export function useVault(user) {
     async (collectionName, docId) => {
       if (!user || !db) throw new Error('Not signed in');
       const ref = doc(db, 'users', user.uid, collectionName, String(docId));
+      const queuePayload = {
+        type: 'delete',
+        collection: collectionName,
+        docId: String(docId),
+      };
       try {
-        await deleteDoc(ref);
+        await runFirestoreWrite(() => deleteDoc(ref));
         return { queued: false };
       } catch (err) {
         if (shouldQueueWrite(err)) {
-          queueWrite({ type: 'delete', collection: collectionName, docId: String(docId) });
+          queueWrite(queuePayload);
           return { queued: true };
         }
         throw err;
@@ -192,6 +207,38 @@ export function useVault(user) {
   const saveMonthlyConfig = useCallback(
     async (monthKey, configData) => writeSet('monthlyConfigs', monthKey, configData, false),
     [writeSet],
+  );
+
+  const deleteMonthlyConfig = useCallback(
+    async (monthKey) => writeDelete('monthlyConfigs', monthKey),
+    [writeDelete],
+  );
+
+  const clearMonthlyConfig = useCallback(
+    async (year, monthIndex) => {
+      const ids = monthlyConfigDocIdsToDelete(mergedMonthlyConfigs, year, monthIndex);
+      let deleted = 0;
+      for (const docId of ids) {
+        if (!mergedMonthlyConfigs[docId]) continue;
+        await deleteMonthlyConfig(docId);
+        deleted += 1;
+      }
+      return { deleted };
+    },
+    [mergedMonthlyConfigs, deleteMonthlyConfig],
+  );
+
+  const clearMonthTransactions = useCallback(
+    async (monthIndex, year) => {
+      const toDelete = mergedExpenses.filter((e) => matchesMonthYear(e, monthIndex, year));
+      let deleted = 0;
+      for (const expense of toDelete) {
+        await deleteTransaction(expense.id);
+        deleted += 1;
+      }
+      return { deleted };
+    },
+    [mergedExpenses, deleteTransaction],
   );
 
   const retryPendingSync = useCallback(async () => {
@@ -285,6 +332,9 @@ export function useVault(user) {
     updateTransaction,
     deleteTransaction,
     saveMonthlyConfig,
+    deleteMonthlyConfig,
+    clearMonthlyConfig,
+    clearMonthTransactions,
     migrateData,
     currency: '₹',
     isLoading,

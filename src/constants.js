@@ -37,6 +37,10 @@ export const BUDGET_CATEGORIES = EXPENSE_CATEGORIES;
 export const PAYMENT_METHODS = ['UPI', 'Credit Card', 'Cash'];
 export const DEFAULT_PAYMENT_METHOD = 'UPI';
 
+/** How income was received (shown on In entries; no credit card). */
+export const INCOME_RECEIPT_METHODS = ['UPI', 'Bank', 'Cash'];
+export const DEFAULT_INCOME_RECEIPT_METHOD = 'UPI';
+
 /** Default description when a category is picked (new entry). Confirm/edit as needed. */
 export const OUTFLOW_CATEGORY_DESCRIPTIONS = {
   Fixed: 'Rent, bills, subscriptions',
