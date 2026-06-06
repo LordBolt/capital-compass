@@ -20,6 +20,7 @@ export function useTheme() {
         theme === 'light' ? lightColors.bgDeep : darkColors.bgDeep,
       );
     }
+    root.style.backgroundColor = theme === 'light' ? lightColors.bgDeep : '#0f1218';
   }, [theme]);
 
   const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));

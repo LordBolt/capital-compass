@@ -7,6 +7,8 @@ import { THEME_STORAGE_KEY } from './constants';
 
 const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'dark';
 document.documentElement.classList.add(savedTheme);
+document.documentElement.style.backgroundColor =
+  savedTheme === 'light' ? '#f2efe8' : '#0f1218';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

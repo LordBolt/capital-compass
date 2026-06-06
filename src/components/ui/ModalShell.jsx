@@ -26,20 +26,20 @@ export default function ModalShell({
 
   const header = (
     <header
-      className={`shrink-0 flex items-start justify-between gap-4 px-5 pt-5 pb-4 border-b border-glassBorder bg-cardBg ${
+      className={`shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-glassBorder bg-cardBg ${
         variant === 'fullscreen' ? 'safe-top' : 'sticky top-0 z-10'
       }`}
     >
-      <div className="min-w-0">
-        <h2 id="modal-title" className="money-row text-lg font-bold text-textMain tracking-tight">
+      <div className="min-w-0 flex-1">
+        <h2 id="modal-title" className="text-lg font-bold text-textMain tracking-tight leading-snug">
           {title}
         </h2>
-        {subtitle && <p className="money-caption text-textMuted mt-0.5">{subtitle}</p>}
+        {subtitle && <p className="text-sm text-textMuted mt-0.5 leading-snug">{subtitle}</p>}
       </div>
       <button
         type="button"
         onClick={handleClose}
-        className="p-2 -mr-2 rounded-xl text-textMuted hover:text-textMain hover:bg-fill transition-colors shrink-0"
+        className="flex items-center justify-center w-10 h-10 -mr-1 rounded-xl text-textMuted hover:text-textMain hover:bg-fill transition-colors shrink-0"
         aria-label="Close"
       >
         <X size={22} />

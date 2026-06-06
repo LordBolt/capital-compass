@@ -1,23 +1,24 @@
 /**
  * App chrome palette (backgrounds, accent, semantics).
+ * Dark mode: "Ember Night" — deep charcoal, coral accent.
  * Category/income colors remain in constants.js.
  */
 
 export const darkColors = {
-  bgDeep: '#0E1014',
-  cardBg: '#1A1F28',
-  inputBg: '#232933',
-  navBg: '#0E1014',
-  glassBorder: '#2D3544',
-  navBorder: '#262C38',
+  bgDeep: '#0F1218',
+  cardBg: '#1C212B',
+  inputBg: '#222830',
+  navBg: '#0F1218',
+  glassBorder: '#2E3644',
+  navBorder: '#252B36',
   textMain: '#EEF1F5',
-  textMuted: '#A4ADBB',
-  textSubtle: '#727D8E',
-  accentIndigo: '#5CCFBC',
-  success: '#6DD4AE',
-  danger: '#F08F9D',
-  dangerBg: 'rgba(240, 143, 157, 0.14)',
-  warning: '#E8C06A',
+  textMuted: '#9AA3B2',
+  textSubtle: '#6B7585',
+  accentIndigo: '#FF8F70',
+  success: '#7DDEA8',
+  danger: '#FF9AAB',
+  dangerBg: 'rgba(255, 154, 171, 0.14)',
+  warning: '#FFD066',
 };
 
 export const lightColors = {

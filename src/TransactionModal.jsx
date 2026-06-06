@@ -12,6 +12,7 @@ import {
   INCOME_RECEIPT_METHODS,
   DEFAULT_INCOME_RECEIPT_METHOD,
   getDefaultDescriptionForCategory,
+  ENTRY_TYPE_DESCRIPTION_HINTS,
   OFFLINE_SAVED_MSG,
 } from './constants';
 import { newExpenseId } from './utils/ids';
@@ -33,12 +34,6 @@ const ENTRY_TYPES = [
   { id: 'income', label: 'In' },
   { id: 'reversal', label: 'Refund' },
 ];
-
-function saveButtonClass(type) {
-  if (type === 'income') return 'btn-income';
-  if (type === 'reversal') return 'btn-refund';
-  return 'btn-contrast';
-}
 
 function formatEntryDate(timestamp) {
   return new Date(timestamp).toLocaleDateString('en-IN', {
@@ -123,7 +118,7 @@ function EditEntrySummary({ item }) {
 
 function CategoryList({ categories, colors, value, onChange, disabled }) {
   return (
-    <section className="surface-grouped divide-y divide-[var(--color-border)]">
+    <section className="grid grid-cols-2 gap-2">
       {categories.map((cat) => {
         const selected = value === cat;
         const tint = colors[cat];
@@ -134,21 +129,25 @@ function CategoryList({ categories, colors, value, onChange, disabled }) {
             type="button"
             disabled={disabled}
             onClick={() => onChange(cat)}
-            className={`w-full flex items-center gap-3 px-4 py-4 text-left transition-colors disabled:opacity-50 ${
-              selected ? 'bg-fill/40' : 'active:bg-fill/25'
+            className={`flex items-center gap-2.5 rounded-xl border px-3 py-3 text-left transition-colors disabled:opacity-50 ${
+              selected
+                ? 'border-accent bg-accent-soft'
+                : 'border-glassBorder bg-fill/20 active:bg-fill/40'
             }`}
           >
             <span
-              className="w-2 h-2 rounded-full shrink-0 opacity-80"
+              className="w-2.5 h-2.5 rounded-full shrink-0"
               style={{ backgroundColor: tint }}
               aria-hidden
             />
             <span
-              className={`flex-1 text-[15px] ${selected ? 'font-semibold text-textMain' : 'font-medium text-textMuted'}`}
+              className={`flex-1 min-w-0 text-sm leading-snug ${
+                selected ? 'font-semibold text-textMain' : 'font-medium text-textMuted'
+              }`}
             >
               {cat}
             </span>
-            {selected && <Check size={18} strokeWidth={2.5} className="text-accent shrink-0" />}
+            {selected && <Check size={16} strokeWidth={2.5} className="text-accent shrink-0" />}
           </button>
         );
       })}
@@ -243,11 +242,7 @@ export default function TransactionModal({
 
   const descPlaceholder = category
     ? getDefaultDescriptionForCategory(type, category)
-    : type === 'income'
-      ? 'Salary, gift, bonus…'
-      : type === 'reversal'
-        ? 'What was refunded?'
-        : 'Groceries, rent, bills…';
+    : ENTRY_TYPE_DESCRIPTION_HINTS[type] || ENTRY_TYPE_DESCRIPTION_HINTS.expense;
 
   const adjustDelta = parseAdjustBy(adjustBy);
   const adjustedTotal =
@@ -493,6 +488,11 @@ export default function TransactionModal({
         isOpen={isOpen}
         onClose={onClose}
         title={editingItem ? 'Edit Entry' : 'New Entry'}
+        subtitle={
+          editingItem
+            ? 'Change the amount or description, or delete this entry'
+            : 'Add spending, income, or a refund for this month'
+        }
         size="lg"
         variant="centered"
       >
@@ -532,39 +532,38 @@ export default function TransactionModal({
           )}
 
           {!editingItem && (
-            <section>
-              <SegmentRow
-                options={ENTRY_TYPES.map(({ id, label }) => ({ id, label }))}
-                value={type}
-                onChange={(id) => {
-                  setType(id);
-                  setCategory('');
-                  setMethod((m) => resolveMethodForType(id, m));
-                }}
-              />
-            </section>
-          )}
-
-          <section className={editingItem ? 'space-y-0' : 'space-y-3'}>
-            <section className="min-w-0">
-              <label className={FIELD_LABEL}>Amount</label>
-              <section className="relative entry-amount-slot">
-                <span className="absolute left-4 top-1/2 z-[1] -translate-y-1/2 text-xl font-extrabold text-textMuted pointer-events-none">
-                  {vault.currency}
-                </span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={amount}
-                  onChange={(e) => setAmount(liveFormat(e.target.value))}
-                  className="input-field w-full rounded-xl pl-10 pr-4 text-2xl font-extrabold leading-none"
-                  placeholder="0"
-                  autoFocus={!editingItem}
+            <section className="surface-card p-4 space-y-4">
+              <section>
+                <label className={FIELD_LABEL}>Type</label>
+                <SegmentRow
+                  options={ENTRY_TYPES.map(({ id, label }) => ({ id, label }))}
+                  value={type}
+                  onChange={(id) => {
+                    setType(id);
+                    setCategory('');
+                    setMethod((m) => resolveMethodForType(id, m));
+                  }}
                 />
               </section>
-            </section>
-            {!editingItem && (
-              <section className="w-full min-w-0">
+
+              <section>
+                <label className={FIELD_LABEL}>Amount</label>
+                <section className="relative entry-amount-slot entry-amount-slot--hero">
+                  <span className="absolute left-4 top-1/2 z-[1] -translate-y-1/2 text-2xl font-bold text-textMuted pointer-events-none">
+                    {vault.currency}
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={amount}
+                    onChange={(e) => setAmount(liveFormat(e.target.value))}
+                    className="input-field w-full rounded-xl pl-12 pr-4 text-3xl font-bold text-left"
+                    autoFocus
+                  />
+                </section>
+              </section>
+
+              <section>
                 <label className={FIELD_LABEL}>Date</label>
                 <section className="flex items-center gap-1.5">
                   <button
@@ -615,8 +614,29 @@ export default function TransactionModal({
                   </button>
                 </section>
               </section>
-            )}
-          </section>
+            </section>
+          )}
+
+          {editingItem && (
+            <section className="surface-card p-4 space-y-4">
+              <section>
+                <label className={FIELD_LABEL}>Amount</label>
+                <section className="relative entry-amount-slot">
+                  <span className="absolute left-4 top-1/2 z-[1] -translate-y-1/2 text-xl font-extrabold text-textMuted pointer-events-none">
+                    {vault.currency}
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={amount}
+                    onChange={(e) => setAmount(liveFormat(e.target.value))}
+                    className="input-field w-full rounded-xl pl-10 pr-4 text-2xl font-extrabold leading-none"
+                    placeholder="0"
+                  />
+                </section>
+              </section>
+            </section>
+          )}
 
           {editingItem && (
             <section>
@@ -631,7 +651,7 @@ export default function TransactionModal({
                   value={adjustBy}
                   onChange={(e) => setAdjustBy(formatAdjustByInput(e.target.value))}
                   className="input-field w-full rounded-xl pl-10 pr-4 text-lg font-semibold"
-                  placeholder="500 adds, −200 subtracts"
+                  placeholder="500 to add, −200 to subtract"
                 />
               </section>
               {adjustedTotal != null && (
@@ -641,13 +661,13 @@ export default function TransactionModal({
                 </p>
               )}
               <p className="text-[11px] text-textMuted mt-1.5">
-                Type an amount to add; start with − to subtract. No + needed.
+                Enter an amount to add, or start with − to subtract.
               </p>
             </section>
           )}
 
           {!editingItem && (
-            <>
+            <section className="surface-card p-4 space-y-4">
               <section>
                 <label className={FIELD_LABEL}>Category</label>
                 <CategoryList
@@ -670,20 +690,32 @@ export default function TransactionModal({
                   />
                 </section>
               )}
-            </>
+
+              <section>
+                <label className={FIELD_LABEL}>Description</label>
+                <input
+                  type="text"
+                  value={desc}
+                  onChange={(e) => setDesc(e.target.value)}
+                  className="input-field w-full rounded-xl py-3.5 px-4 font-medium text-[15px]"
+                  placeholder={descPlaceholder}
+                />
+              </section>
+            </section>
           )}
 
-          {/* Description */}
-          <section>
-            <label className={FIELD_LABEL}>Description</label>
-            <input
-              type="text"
-              value={desc}
-              onChange={(e) => setDesc(e.target.value)}
-              className="input-field w-full rounded-xl py-4 px-4 font-medium text-[15px]"
-              placeholder={descPlaceholder}
-            />
-          </section>
+          {editingItem && (
+            <section>
+              <label className={FIELD_LABEL}>Description</label>
+              <input
+                type="text"
+                value={desc}
+                onChange={(e) => setDesc(e.target.value)}
+                className="input-field w-full rounded-xl py-4 px-4 font-medium text-[15px]"
+                placeholder={descPlaceholder}
+              />
+            </section>
+          )}
 
           {canSaveTemplate && (
             <button
@@ -723,7 +755,7 @@ export default function TransactionModal({
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className={`${editingItem ? 'flex-[2]' : 'w-full'} py-4 rounded-xl font-bold text-sm disabled:opacity-50 ${saveButtonClass(type)}`}
+              className={`${editingItem ? 'flex-[2]' : 'w-full'} py-4 rounded-xl font-bold text-sm disabled:opacity-50 btn-primary`}
             >
               {saving ? 'Saving…' : editingItem ? 'Update' : 'Save'}
             </button>

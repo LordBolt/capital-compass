@@ -11,6 +11,7 @@ import {
 import { loadEntryTemplates } from '../utils/entryTemplates';
 import MoneyHero from './MoneyHero';
 import SavingsBucketRow from './SavingsBucketRow';
+import BudgetBucketRow from './BudgetBucketRow';
 
 const BUDGET_MODE_STORAGE_KEY = 'cc-budget-value-mode';
 
@@ -209,40 +210,65 @@ export default function TodayPanel({
       )}
 
       <article className="surface-grouped w-full">
-        <section className="w-full flex items-center justify-between p-4 gap-2">
-          <button
-            type="button"
-            onClick={() => setBudgetsOpen((o) => !o)}
-            className="flex-1 flex items-center justify-between text-left active:bg-fill/30 transition-colors rounded-lg -m-1 p-1"
-          >
-            <section>
-              <h3 className="text-[15px] font-semibold text-textMain">Budgets</h3>
-              <p className="text-xs text-textMuted mt-0.5">
-                {hasBudgets
-                  ? `${vault.currency}${mask(fmt(totalAllocated))} planned · ${vault.currency}${mask(fmt(totalBudgetUsable))} usable now · ${vault.currency}${mask(fmt(totalSaved))} saved`
-                  : 'Tap to set up budgets'}
-              </p>
+        <section className="px-4 pt-4 pb-3">
+          <section className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setBudgetsOpen((o) => !o)}
+              className="flex-1 flex items-center justify-between gap-3 min-w-0 text-left rounded-lg -m-1 p-1 active:bg-fill/30 transition-colors"
+            >
+              <h3 className="text-[15px] font-semibold text-textMain">Buckets</h3>
+              <ChevronDown
+                size={18}
+                className={`text-textMuted transition-transform duration-subtle ease-out shrink-0 ${budgetsOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenConfig}
+              className="p-2 rounded-lg text-textMuted active:bg-fill shrink-0"
+              aria-label="Month setup"
+            >
+              <Settings size={18} />
+            </button>
+          </section>
+
+          {hasBudgets ? (
+            <section className="grid grid-cols-3 gap-2 mt-3">
+              {[
+                { label: 'Allocated', value: totalAllocated },
+                { label: 'Available', value: totalBudgetUsable },
+                { label: 'Saved', value: totalSaved },
+              ].map(({ label, value }) => (
+                <section
+                  key={label}
+                  className="rounded-xl border border-glassBorder bg-fill/25 px-2.5 py-2 min-w-0 text-center"
+                >
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-textSubtle">
+                    {label}
+                  </p>
+                  <p className="text-sm font-semibold text-textMain tabular-nums truncate mt-1">
+                    {vault.currency}
+                    {mask(fmt(value))}
+                  </p>
+                </section>
+              ))}
             </section>
-            <ChevronDown
-              size={18}
-              className={`text-textMuted transition-transform duration-subtle ease-out shrink-0 ${budgetsOpen ? 'rotate-180' : ''}`}
-            />
-          </button>
-          <button
-            type="button"
-            onClick={onOpenConfig}
-            className="p-2 rounded-lg text-textMuted active:bg-fill shrink-0"
-            aria-label="Edit Budgets"
-          >
-            <Settings size={18} />
-          </button>
+          ) : (
+            <p className="text-xs text-textMuted mt-2">
+              Open month setup to set income and limits
+            </p>
+          )}
         </section>
 
         {budgetsOpen && (
-          <section className="px-4 pb-5 space-y-5 border-t border-glassBorder pt-4 animate-fade-in">
+          <section className="border-t border-glassBorder animate-fade-in">
             {showProportionalOption && (
-              <section className="flex items-center justify-end">
-                <section className="segment-track grid grid-cols-2 gap-1 p-1 rounded-xl h-9 w-full sm:w-[20rem]">
+              <section className="px-4 pt-3 pb-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-textSubtle mb-2">
+                  Show amounts as
+                </p>
+                <section className="segment-track grid grid-cols-2 gap-1 p-1 rounded-xl h-9">
                   <button
                     type="button"
                     onClick={() => setBudgetValueMode('proportional')}
@@ -250,7 +276,7 @@ export default function TodayPanel({
                       displayMode === 'proportional' ? 'segment-item--active' : ''
                     }`}
                   >
-                    Proportional Share
+                    Fair share
                   </button>
                   <button
                     type="button"
@@ -259,94 +285,67 @@ export default function TodayPanel({
                       displayMode === 'left' ? 'segment-item--active' : ''
                     }`}
                   >
-                    Bucket Left
+                    Bucket limit
                   </button>
                 </section>
               </section>
             )}
-            {EXPENSE_CATEGORIES.filter((cat) => categoryStats[cat]).map((cat) => {
-              const stats = categoryStats[cat];
-              const capped = Math.max(0, Math.min(stats.percent, 100));
-              const bucketLeft = Math.max(stats.remaining, 0);
-              const showBucketComparison = isBucketUsableBelowRemaining(stats);
-              const primaryValue = displayMode === 'proportional' ? stats.usable : bucketLeft;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => onCategoryFilter?.(cat)}
-                  className="w-full text-left rounded-xl -mx-1 px-1 py-1 active:bg-fill/30 transition-colors"
-                  aria-label={`View ${cat} transactions in ledger`}
-                >
-                  <section className="flex justify-between items-baseline mb-2">
-                    <span className="flex items-center gap-2 text-sm font-semibold text-textMain">
-                      <span
-                        className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: CAT_COLORS[cat] }}
-                        aria-hidden
-                      />
-                      {cat}
-                    </span>
-                    <span
-                      className={`text-sm font-medium tabular-nums ${
-                        stats.isOver ? 'text-danger' : 'text-textMuted'
-                      }`}
-                    >
-                      {vault.currency}
-                      {mask(fmt(stats.isOver ? Math.abs(stats.remaining) : primaryValue))}{' '}
-                      <span className="text-xs font-normal">
-                        {stats.isOver
-                          ? 'Over Budget'
-                          : displayMode === 'proportional'
-                            ? 'Proportional Share'
-                            : 'Bucket Left'}
-                      </span>
-                    </span>
-                  </section>
-                  {!stats.isOver && showBucketComparison && (
-                    <p className="text-[11px] text-textSubtle -mt-1 mb-2 tabular-nums">
-                      Proportional: {vault.currency}
-                      {mask(fmt(stats.usable))} · Bucket Left: {vault.currency}
-                      {mask(fmt(bucketLeft))}
-                    </p>
-                  )}
-                  <span className="h-3 w-full bg-fill rounded-full block overflow-hidden">
-                    <span
-                      className="h-full block rounded-full transition-[width] duration-500 ease-out"
-                      style={{
-                        width: `${capped}%`,
-                        backgroundColor: CAT_COLORS[cat] ?? '#8e8e93',
-                      }}
-                    />
-                  </span>
-                  <p className="text-xs text-textMuted mt-1.5 tabular-nums">
-                    {vault.currency}
-                    {mask(fmt(stats.spent))} of {vault.currency}
-                    {mask(fmt(stats.limit))}
-                    <span className="text-accent ml-1">· View in Ledger</span>
-                  </p>
-                </button>
-              );
-            })}
-            {!hasBudgets && (
-              <button
-                type="button"
-                onClick={onOpenConfig}
-                className="w-full py-3 rounded-lg text-sm text-accent font-medium active:bg-fill/40"
-              >
-                Set Income & Limits
-              </button>
-            )}
-            {(savingsStats || totalSaved > 0) && (
-              <SavingsBucketRow
-                savingsStats={savingsStats}
-                totalSaved={totalSaved}
-                currency={vault.currency}
-                mask={mask}
-                onTap={() => onCategoryFilter?.('Savings')}
-                compact
-              />
-            )}
+
+            <section className="divide-y divide-glassBorder">
+              {EXPENSE_CATEGORIES.filter((cat) => categoryStats[cat]).map((cat) => {
+                const stats = categoryStats[cat];
+                const bucketLeft = Math.max(stats.remaining, 0);
+                const showBucketComparison = isBucketUsableBelowRemaining(stats);
+                const primaryValue = displayMode === 'proportional' ? stats.usable : bucketLeft;
+                const statusLabel = stats.isOver
+                  ? 'Over limit'
+                  : displayMode === 'proportional'
+                    ? 'Share left'
+                    : 'Left in bucket';
+                const footnote =
+                  !stats.isOver && showBucketComparison
+                    ? `Fair share ${vault.currency}${mask(fmt(stats.usable))} · Bucket ${vault.currency}${mask(fmt(bucketLeft))}`
+                    : null;
+
+                return (
+                  <BudgetBucketRow
+                    key={cat}
+                    name={cat}
+                    color={CAT_COLORS[cat]}
+                    statusLabel={statusLabel}
+                    headline={`${vault.currency}${mask(fmt(stats.isOver ? Math.abs(stats.remaining) : primaryValue))}`}
+                    headlineTone={stats.isOver ? 'danger' : 'default'}
+                    metaLine={`${vault.currency}${mask(fmt(stats.spent))} spent · ${vault.currency}${mask(fmt(stats.limit))} limit`}
+                    footnote={footnote}
+                    percent={stats.percent}
+                    onClick={() => onCategoryFilter?.(cat)}
+                  />
+                );
+              })}
+
+              {!hasBudgets && (
+                <section className="px-4 py-4">
+                  <button
+                    type="button"
+                    onClick={onOpenConfig}
+                    className="w-full py-3 rounded-xl text-sm text-accent font-semibold active:bg-fill/40 border border-dashed border-glassBorder"
+                  >
+                    Set up month
+                  </button>
+                </section>
+              )}
+
+              {(savingsStats || totalSaved > 0) && (
+                <SavingsBucketRow
+                  savingsStats={savingsStats}
+                  totalSaved={totalSaved}
+                  currency={vault.currency}
+                  mask={mask}
+                  onTap={() => onCategoryFilter?.('Savings')}
+                  compact
+                />
+              )}
+            </section>
           </section>
         )}
       </article>

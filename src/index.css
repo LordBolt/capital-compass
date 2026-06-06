@@ -4,32 +4,32 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Dark: cool charcoal with clearer accent and semantic contrast */
+/* Dark: Ember Night — deep charcoal base, coral accent */
 :root,
 .dark {
-  --color-bg-deep: #0e1014;
-  --color-bg-elevated: #151820;
-  --color-card: #1a1f28;
-  --color-card-hover: #222833;
-  --color-input: #232933;
-  --color-nav: #0e1014;
-  --color-border: #2d3544;
-  --color-separator: #262c38;
+  --color-bg-deep: #0f1218;
+  --color-bg-elevated: #161a22;
+  --color-card: #1c212b;
+  --color-card-hover: #242a35;
+  --color-input: #222830;
+  --color-nav: #0f1218;
+  --color-border: #2e3644;
+  --color-separator: #252b36;
   --color-text: #eef1f5;
-  --color-text-muted: #a4adbb;
-  --color-text-subtle: #727d8e;
-  --color-accent: #5ccfbc;
-  --color-accent-soft: rgba(92, 207, 188, 0.16);
-  --color-accent-fg: #0a1412;
-  --color-fill: #232933;
-  --color-success: #6dd4ae;
-  --color-success-soft: rgba(109, 212, 174, 0.14);
-  --color-danger: #f08f9d;
-  --color-danger-bg: rgba(240, 143, 157, 0.14);
-  --color-danger-soft: rgba(240, 143, 157, 0.12);
-  --color-warning: #e8c06a;
-  --color-overlay: rgba(0, 0, 0, 0.68);
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 28px rgba(0, 0, 0, 0.45);
+  --color-text-muted: #9aa3b2;
+  --color-text-subtle: #6b7585;
+  --color-accent: #ff8f70;
+  --color-accent-soft: rgba(255, 143, 112, 0.18);
+  --color-accent-fg: #2a1814;
+  --color-fill: #222830;
+  --color-success: #7ddea8;
+  --color-success-soft: rgba(125, 222, 168, 0.14);
+  --color-danger: #ff9aab;
+  --color-danger-bg: rgba(255, 154, 171, 0.14);
+  --color-danger-soft: rgba(255, 154, 171, 0.11);
+  --color-warning: #ffd066;
+  --color-overlay: rgba(6, 8, 12, 0.78);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px rgba(0, 0, 0, 0.42);
 }
 
 /* Light: warm paper + deep teal */
@@ -60,6 +60,8 @@
 @layer base {
   html {
     @apply antialiased;
+    min-height: 100%;
+    background-color: var(--color-bg-deep);
     font-family:
       'Plus Jakarta Sans',
       -apple-system,
@@ -70,26 +72,39 @@
       sans-serif;
   }
 
+  html.dark {
+    color-scheme: dark;
+    background-color: #0f1218;
+    background-image:
+      radial-gradient(ellipse 90% 50% at 50% -8%, rgba(255, 143, 112, 0.07), transparent 52%),
+      linear-gradient(180deg, #141820 0%, #0f1218 100%);
+    background-attachment: fixed;
+  }
+
+  html.light {
+    color-scheme: light;
+    background-color: var(--color-bg-deep);
+    background-image: radial-gradient(
+      ellipse 100% 60% at 50% -10%,
+      rgba(38, 138, 120, 0.08),
+      transparent 50%
+    );
+    background-attachment: fixed;
+  }
+
   body {
     @apply text-textMain min-h-screen;
+    min-height: 100dvh;
     -webkit-tap-highlight-color: transparent;
-    background-color: var(--color-bg-deep);
+    background: transparent;
+  }
+
+  #root {
+    min-height: 100dvh;
   }
 
   .touch-pan-y {
     touch-action: pan-y;
-  }
-
-  .dark body {
-    background:
-      radial-gradient(ellipse 90% 50% at 50% -6%, rgba(92, 207, 188, 0.07), transparent 52%),
-      var(--color-bg-deep);
-  }
-
-  .light body {
-    background:
-      radial-gradient(ellipse 100% 60% at 50% -10%, rgba(38, 138, 120, 0.08), transparent 50%),
-      var(--color-bg-deep);
   }
 
   input,
@@ -153,10 +168,10 @@
 
   .dark .segment-item--active {
     background: var(--color-card-hover);
-    border-color: rgba(92, 207, 188, 0.32);
+    border-color: var(--color-accent-soft);
     box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.04),
-      inset 0 1px 0 rgba(92, 207, 188, 0.06);
+      0 1px 0 rgba(255, 255, 255, 0.06),
+      inset 0 1px 0 var(--color-accent-soft);
   }
 
   .dark .insight-highlight {
@@ -166,12 +181,12 @@
 
   .dark .insight-highlight--positive {
     background: linear-gradient(155deg, var(--color-success-soft) 0%, var(--color-card) 58%);
-    border-color: rgba(109, 212, 174, 0.28);
+    border-color: rgba(125, 222, 168, 0.32);
   }
 
   .dark .insight-highlight--spent {
-    background: linear-gradient(155deg, rgba(92, 207, 188, 0.1) 0%, var(--color-card) 58%);
-    border-color: rgba(92, 207, 188, 0.22);
+    background: linear-gradient(155deg, var(--color-accent-soft) 0%, var(--color-card) 58%);
+    border-color: var(--color-accent-soft);
   }
 
   .month-pill--selected {
@@ -179,41 +194,6 @@
     box-shadow:
       0 0 0 1px var(--color-accent),
       0 4px 14px var(--color-accent-soft);
-  }
-
-  .btn-contrast {
-    background: var(--color-text);
-    color: var(--color-bg-deep);
-  }
-
-  .btn-contrast:hover {
-    opacity: 0.88;
-  }
-
-  .btn-income {
-    background: var(--color-success);
-    color: var(--color-accent-fg);
-  }
-
-  .light .btn-income {
-    color: #ffffff;
-  }
-
-  .btn-income:hover {
-    filter: brightness(1.05);
-  }
-
-  .btn-refund {
-    background: var(--color-warning);
-    color: var(--color-accent-fg);
-  }
-
-  .light .btn-refund {
-    color: #1a211c;
-  }
-
-  .btn-refund:hover {
-    filter: brightness(1.05);
   }
 
   .input-field {
@@ -264,15 +244,22 @@
 
 /* New-entry amount row */
 .entry-amount-slot {
+  display: flex;
+  align-items: center;
   height: 3.5rem;
+}
+
+.entry-amount-slot--hero {
+  height: 4.25rem;
 }
 
 .entry-amount-slot .input-field {
   height: 100%;
+  width: 100%;
   box-sizing: border-box;
+  line-height: 1.2;
   padding-top: 0;
   padding-bottom: 0;
-  line-height: 3.5rem;
 }
 
 .entry-date-slot {
