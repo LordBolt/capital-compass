@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import {
   ChevronDown,
@@ -13,7 +13,7 @@ import { auth } from './firebase';
 import { MONTH_NAMES } from './constants';
 import { formatMonthKey, resolveMonthlyConfig } from './utils/monthKeys';
 import { downloadCsv, expensesToCsv } from './utils/exportCsv';
-import { useRegisterBackClose } from './context/BackStackContext';
+import { useBackAwareClose, useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 import ConfirmDialog from './components/ConfirmDialog';
 
@@ -90,6 +90,7 @@ export default function VaultModal({
   onError,
 }) {
   const fileRef = useRef(null);
+  const mountedRef = useRef(true);
   const [importConfirm, setImportConfirm] = useState(false);
   const [pendingImport, setPendingImport] = useState(null);
   const [importing, setImporting] = useState(false);
@@ -102,6 +103,14 @@ export default function VaultModal({
   });
 
   const closeImportConfirm = useCallback(() => setImportConfirm(false), []);
+  const close = useBackAwareClose(onClose);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const flipMenu = (key) => setMenus((m) => ({ ...m, [key]: !m[key] }));
 
@@ -185,6 +194,7 @@ export default function VaultModal({
 
     const reader = new FileReader();
     reader.onload = (event) => {
+      if (!mountedRef.current) return;
       try {
         const data = JSON.parse(event.target.result);
         setPendingImport(data);
@@ -203,7 +213,10 @@ export default function VaultModal({
     setImporting(true);
     setImportProgress({ done: 0, total: 0 });
     try {
-      const result = await vault.migrateData(pendingImport, setImportProgress);
+      const result = await vault.migrateData(pendingImport, (progress) => {
+        if (mountedRef.current) setImportProgress(progress);
+      });
+      if (!mountedRef.current) return;
       if (result.ok) {
         onSuccess?.(`Import complete: ${result.imported} records`);
         setPendingImport(null);
@@ -211,17 +224,19 @@ export default function VaultModal({
         onError?.(result.error || 'Import failed');
       }
     } catch (err) {
-      onError?.(err.message || 'Import failed');
+      if (mountedRef.current) onError?.(err.message || 'Import failed');
     } finally {
-      setImporting(false);
-      setImportProgress(null);
+      if (mountedRef.current) {
+        setImporting(false);
+        setImportProgress(null);
+      }
     }
   };
 
   const handleSignOut = async () => {
     try {
       if (auth) await signOut(auth);
-      onClose();
+      close();
     } catch (err) {
       onError?.(err.message || 'Could not sign out');
     }
@@ -343,7 +358,7 @@ export default function VaultModal({
         title="Import into cloud vault?"
         message="Matching expense IDs will be overwritten. Matching month keys will be overwritten. Existing records are not deleted unless they are missing from the file. Download a backup first if you are unsure."
         confirmLabel="Import"
-        secondaryLabel="Download full backup first"
+        secondaryLabel="Download Full Backup First"
         onSecondary={handleExportAll}
       />
     </>

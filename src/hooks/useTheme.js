@@ -1,19 +1,18 @@
 import { useEffect, useState } from 'react';
+import { THEME_STORAGE_KEY } from '../constants';
 import { darkColors, lightColors } from '../theme.js';
-
-const STORAGE_KEY = 'cc-theme';
 
 export function useTheme() {
   const [theme, setTheme] = useState(() => {
     if (typeof window === 'undefined') return 'dark';
-    return localStorage.getItem(STORAGE_KEY) || 'dark';
+    return localStorage.getItem(THEME_STORAGE_KEY) || 'dark';
   });
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
-    localStorage.setItem(STORAGE_KEY, theme);
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute(

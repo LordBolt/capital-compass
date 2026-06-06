@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { liveFormat, cleanNum, fmt } from './utils';
-import { BUDGET_CATEGORIES, MONTH_NAMES } from './constants';
+import { EXPENSE_CATEGORIES, MONTH_NAMES, OFFLINE_SAVED_MSG } from './constants';
 import { getPrevMonth, resolveMonthlyConfig } from './utils/monthKeys';
 import { calcTotalAllocated } from './utils/financeMath';
-import { useRegisterBackClose } from './context/BackStackContext';
+import { useBackAwareClose, useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 import ConfirmDialog from './components/ConfirmDialog';
 
@@ -38,20 +38,21 @@ export default function MonthlyConfigModal({
     const { config } = resolveMonthlyConfig(vault.monthlyConfigs, year, selectedMonth);
     setIncome(config.income ? liveFormat(config.income.toString()) : '');
     const loaded = {};
-    BUDGET_CATEGORIES.forEach((cat) => {
+    EXPENSE_CATEGORIES.forEach((cat) => {
       loaded[cat] = config.budgets?.[cat] ? liveFormat(config.budgets[cat].toString()) : '';
     });
     loaded.Savings = config.budgets?.Savings ? liveFormat(config.budgets.Savings.toString()) : '';
     setBudgets(loaded);
   }, [isOpen, selectedMonth, year, vault.monthlyConfigs]);
 
+  const close = useBackAwareClose(onClose);
   useRegisterBackClose(isOpen, onClose);
   useRegisterBackClose(resetConfirm, () => setResetConfirm(false));
 
   const applyEmptyConfig = useCallback(() => {
     setIncome('');
     const cleared = {};
-    [...BUDGET_CATEGORIES, 'Savings'].forEach((cat) => {
+    [...EXPENSE_CATEGORIES, 'Savings'].forEach((cat) => {
       cleared[cat] = '';
     });
     setBudgets(cleared);
@@ -71,7 +72,7 @@ export default function MonthlyConfigModal({
   const hasSavedConfig = useMemo(() => {
     const { config } = resolveMonthlyConfig(vault.monthlyConfigs, year, selectedMonth);
     const hasIncome = cleanNum(config.income || '0') > 0;
-    const hasLimits = [...BUDGET_CATEGORIES, 'Savings'].some(
+    const hasLimits = [...EXPENSE_CATEGORIES, 'Savings'].some(
       (cat) => cleanNum(config.budgets?.[cat] || '0') > 0,
     );
     return hasIncome || hasLimits;
@@ -89,7 +90,7 @@ export default function MonthlyConfigModal({
       setIncome(liveFormat(config.income.toString()));
     }
     const loaded = {};
-    BUDGET_CATEGORIES.forEach((cat) => {
+    EXPENSE_CATEGORIES.forEach((cat) => {
       loaded[cat] = config.budgets?.[cat] ? liveFormat(config.budgets[cat].toString()) : '';
     });
     loaded.Savings = config.budgets?.Savings
@@ -128,8 +129,8 @@ export default function MonthlyConfigModal({
     setSaving(true);
     try {
       const result = await vault.saveMonthlyConfig(monthKey, payload);
-      onSuccess?.(result?.queued ? 'Saved offline — will sync when you are back online' : undefined);
-      onClose();
+      onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : undefined);
+      close();
     } catch (err) {
       onError?.(err.message || 'Could not save configuration');
     } finally {
@@ -137,7 +138,7 @@ export default function MonthlyConfigModal({
     }
   };
 
-  const allCategories = [...BUDGET_CATEGORIES, 'Savings'];
+  const allCategories = [...EXPENSE_CATEGORIES, 'Savings'];
 
   return (
     <ModalShell
@@ -235,7 +236,7 @@ export default function MonthlyConfigModal({
               disabled={saving}
               className="w-full py-3 rounded-xl border border-danger/30 text-sm font-semibold text-danger active:bg-danger/10 disabled:opacity-50"
             >
-              Reset month setup
+              Reset Month Setup
             </button>
           )}
         </section>
@@ -254,9 +255,9 @@ export default function MonthlyConfigModal({
         isOpen={resetConfirm}
         onClose={() => setResetConfirm(false)}
         onConfirm={handleResetMonth}
-        title="Reset month setup?"
+        title="Reset Month Setup?"
         message={`Clear base income and category limits for ${monthName} ${year}. Ledger entries are not affected.`}
-        confirmLabel="Reset setup"
+        confirmLabel="Reset Setup"
         danger
       />
     </ModalShell>

@@ -4,7 +4,15 @@ import { useBackManualClose } from '../../context/BackStackContext';
 const MODAL_MAX_H =
   'min(85dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2rem))';
 
-export default function ModalShell({ isOpen, onClose, title, subtitle, children, size = 'md' }) {
+export default function ModalShell({
+  isOpen,
+  onClose,
+  title,
+  subtitle,
+  children,
+  size = 'md',
+  variant = 'centered',
+}) {
   const notifyManualClose = useBackManualClose();
 
   if (!isOpen) return null;
@@ -16,13 +24,68 @@ export default function ModalShell({ isOpen, onClose, title, subtitle, children,
     onClose();
   };
 
+  const header = (
+    <header
+      className={`shrink-0 flex items-start justify-between gap-4 px-5 pt-5 pb-4 border-b border-glassBorder bg-cardBg ${
+        variant === 'fullscreen' ? 'safe-top' : 'sticky top-0 z-10'
+      }`}
+    >
+      <div className="min-w-0">
+        <h2 id="modal-title" className="money-row text-lg font-bold text-textMain tracking-tight">
+          {title}
+        </h2>
+        {subtitle && <p className="money-caption text-textMuted mt-0.5">{subtitle}</p>}
+      </div>
+      <button
+        type="button"
+        onClick={handleClose}
+        className="p-2 -mr-2 rounded-xl text-textMuted hover:text-textMain hover:bg-fill transition-colors shrink-0"
+        aria-label="Close"
+      >
+        <X size={22} />
+      </button>
+    </header>
+  );
+
+  if (variant === 'fullscreen') {
+    return (
+      <div
+        className="fixed inset-0 z-50 flex flex-col bg-bgDeep animate-fade-in md:items-center md:justify-center md:p-4 md:backdrop-blur-sm md:bg-[var(--color-overlay)]"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        onClick={(e) => {
+          if (e.target === e.currentTarget && window.matchMedia('(min-width: 768px)').matches) {
+            handleClose();
+          }
+        }}
+      >
+        <div
+          className={`flex flex-col w-full h-full min-h-0 overflow-hidden md:h-auto md:rounded-2xl md:border md:border-glassBorder md:bg-cardBg md:shadow-2xl md:animate-fade-up ${maxW}`}
+          style={{
+            maxHeight:
+              typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches
+                ? MODAL_MAX_H
+                : undefined,
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {header}
+          <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-8 safe-bottom [-webkit-overflow-scrolling:touch]">
+            {children}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center px-3 backdrop-blur-sm animate-fade-in sm:px-4"
       style={{
         backgroundColor: 'var(--color-overlay)',
-        paddingTop: 'max(1rem, env(safe-area-inset-top, 0px))',
-        paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))',
+        paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0px))',
+        paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))',
       }}
       role="dialog"
       aria-modal="true"
@@ -30,28 +93,11 @@ export default function ModalShell({ isOpen, onClose, title, subtitle, children,
       onClick={handleClose}
     >
       <div
-        className={`w-full ${maxW} flex flex-col min-h-0 overflow-hidden rounded-2xl border border-glassBorder bg-cardBg shadow-2xl animate-fade-up`}
+        className={`w-full ${maxW} flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl border border-glassBorder bg-cardBg shadow-2xl animate-fade-up mx-auto`}
         style={{ maxHeight: MODAL_MAX_H }}
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="sticky top-0 z-10 shrink-0 flex items-start justify-between gap-4 px-5 pt-5 pb-4 border-b border-glassBorder bg-cardBg">
-          <div className="min-w-0">
-            <h2 id="modal-title" className="text-lg font-bold text-textMain tracking-tight">
-              {title}
-            </h2>
-            {subtitle && (
-              <p className="text-xs font-medium text-textMuted mt-0.5">{subtitle}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            className="p-2 -mr-2 rounded-xl text-textMuted hover:text-textMain hover:bg-fill transition-colors shrink-0"
-            aria-label="Close"
-          >
-            <X size={22} />
-          </button>
-        </header>
+        {header}
         <div className="overflow-y-auto overscroll-contain px-5 pt-4 pb-6 [-webkit-overflow-scrolling:touch]">
           {children}
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useRegisterBackClose } from '../context/BackStackContext';
+import { useBackAwareClose, useRegisterBackClose } from '../context/BackStackContext';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { MONTH_NAMES } from '../constants';
 import ModalShell from './ui/ModalShell';
@@ -14,16 +14,17 @@ export default function MonthPickerModal({ isOpen, onClose, monthIndex, year, on
     setPickYear(year);
   }, [isOpen, monthIndex, year]);
 
+  const close = useBackAwareClose(onClose);
   useRegisterBackClose(isOpen, onClose);
 
   const handleApply = () => {
     onSelect(pickMonth, pickYear);
-    onClose();
+    close();
   };
 
   return (
     <ModalShell isOpen={isOpen} onClose={onClose} title="Go to Month" size="md">
-      <section className="p-5 md:p-6 space-y-5">
+      <section className="space-y-5">
         <section className="flex items-center justify-between">
           <button
             type="button"

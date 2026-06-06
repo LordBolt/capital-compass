@@ -1,3 +1,5 @@
+export const THEME_STORAGE_KEY = 'cc-theme';
+
 export const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -8,6 +10,11 @@ export const MONTH_NAMES_UPPER = MONTH_NAMES.map((m) => m.toUpperCase());
 /** Display order for spending categories. */
 export const EXPENSE_CATEGORIES = ['Fixed', 'Survival', 'Lifestyle', 'Irregular'];
 
+export const SAVINGS_BUCKET_HINT = 'Mutual funds, SIPs and investments';
+
+/** Shown when a write is queued while offline. */
+export const OFFLINE_SAVED_MSG = 'Saved offline. Will sync when you are back online.';
+
 export const SAVINGS_CATEGORY = 'Savings';
 
 /** Out / Refund entry picker (budget buckets + savings). */
@@ -15,7 +22,6 @@ export const OUTFLOW_CATEGORIES = [...EXPENSE_CATEGORIES, SAVINGS_CATEGORY];
 
 export const INCOME_CATEGORIES = ['Salary', 'Gift', 'Refund', 'Other'];
 
-/** Dot/badge colors — tuned to what each bucket means. */
 export const CAT_COLORS = {
   Fixed: '#5b8def', // rent, bills, subscriptions
   Survival: '#34c759', // groceries, essentials
@@ -30,9 +36,6 @@ export const INCOME_COLORS = {
   Refund: '#bf5af2', // returns and reimbursements
   Other: '#aeaeb2', // everything else
 };
-
-/** Month setup budget limits (same order as overview bars). */
-export const BUDGET_CATEGORIES = EXPENSE_CATEGORIES;
 
 export const PAYMENT_METHODS = ['UPI', 'Credit Card', 'Cash'];
 export const DEFAULT_PAYMENT_METHOD = 'UPI';
@@ -51,11 +54,11 @@ export const OUTFLOW_CATEGORY_DESCRIPTIONS = {
 };
 
 export const REVERSAL_CATEGORY_DESCRIPTIONS = {
-  Fixed: 'Refund – rent, bills',
-  Survival: 'Refund – groceries, essentials',
-  Lifestyle: 'Refund – dining, shopping',
-  Irregular: 'Refund – one-off expense',
-  Savings: 'Refund – savings',
+  Fixed: 'Refund, rent, bills',
+  Survival: 'Refund, groceries, essentials',
+  Lifestyle: 'Refund, dining, shopping',
+  Irregular: 'Refund, one-off expense',
+  Savings: 'Refund, savings',
 };
 
 export const INCOME_CATEGORY_DESCRIPTIONS = {
@@ -76,11 +79,3 @@ export function getDefaultDescriptionForCategory(type, category) {
   return DESCRIPTION_POOLS_BY_TYPE[type]?.[category] ?? '';
 }
 
-/** True if desc matches any built-in default (used to avoid overwriting custom text). */
-export function isKnownCategoryDescription(type, desc) {
-  const trimmed = (desc ?? '').trim();
-  if (!trimmed) return true;
-  const pool = DESCRIPTION_POOLS_BY_TYPE[type];
-  if (!pool) return false;
-  return Object.values(pool).includes(trimmed);
-}

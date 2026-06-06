@@ -12,6 +12,9 @@ import {
   calcCcBalance,
   calcSavingsTotal,
   calcCategoryStats,
+  calcSavingsBucketStats,
+  calcDaySpent,
+  filterTodayExpenses,
   hasBudgetLimits,
   groupLedgerByDate,
   hasRolloverInMonth,
@@ -281,6 +284,32 @@ describe('financeMath', () => {
       { month: 4, year: 2025 },
     ];
     expect(filterMonthExpenses(expenses, 4, 2026)).toHaveLength(1);
+  });
+});
+
+describe('savings bucket stats', () => {
+  it('tracks progress toward savings limit', () => {
+    const stats = calcSavingsBucketStats(8000, { Savings: '10000' });
+    expect(stats.spent).toBe(8000);
+    expect(stats.remaining).toBe(2000);
+    expect(stats.goalMet).toBe(false);
+  });
+
+  it('returns null when no savings limit', () => {
+    expect(calcSavingsBucketStats(5000, {})).toBeNull();
+  });
+});
+
+describe('daily spending helpers', () => {
+  const ref = new Date(2026, 5, 6);
+
+  it('filters entries for a calendar day', () => {
+    const expenses = [
+      { timestamp: new Date(2026, 5, 6, 14, 0).getTime(), type: 'expense', amount: '100' },
+      { timestamp: new Date(2026, 5, 5, 14, 0).getTime(), type: 'expense', amount: '50' },
+    ];
+    expect(filterTodayExpenses(expenses, ref)).toHaveLength(1);
+    expect(calcDaySpent(expenses, ref)).toBe(100);
   });
 });
 

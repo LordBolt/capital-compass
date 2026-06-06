@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useRegisterBackClose } from '../context/BackStackContext';
+import { useBackAwareClose, useRegisterBackClose } from '../context/BackStackContext';
 import ModalShell from './ui/ModalShell';
 
 export default function ConfirmDialog({
@@ -14,13 +14,14 @@ export default function ConfirmDialog({
   danger = false,
 }) {
   const [busy, setBusy] = useState(false);
+  const close = useBackAwareClose(onClose);
   useRegisterBackClose(isOpen, onClose);
 
   const handleConfirm = async () => {
     setBusy(true);
     try {
       await onConfirm?.();
-      onClose();
+      close();
     } catch (err) {
       console.error(err);
     } finally {
@@ -45,7 +46,7 @@ export default function ConfirmDialog({
         <section className="flex gap-3">
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             disabled={busy}
             className="flex-1 py-3 rounded-xl border border-glassBorder text-textMain font-semibold text-sm hover:bg-cardBg transition-colors disabled:opacity-50"
           >

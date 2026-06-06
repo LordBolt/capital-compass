@@ -17,7 +17,7 @@ export default function MonthStepper({
 
   return (
     <>
-      <section className="max-w-2xl mx-auto px-4 py-3">
+      <section className="max-w-2xl mx-auto px-4 py-3 pb-4">
         <section className="flex items-center justify-center gap-1">
           <button
             type="button"

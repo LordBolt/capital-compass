@@ -4,35 +4,34 @@ export default function SyncStatusLine({
   lastSyncAt,
   pendingCount,
   isOnline,
+  syncError,
   onSync,
   isSyncing,
 }) {
   const syncText = formatLastSync(lastSyncAt);
   const showSyncNow = pendingCount > 0 || !isOnline;
+  const parts = [];
+
+  if (!isOnline) parts.push('Offline');
+  if (syncError) parts.push(syncError);
+  else if (pendingCount > 0) parts.push(`${pendingCount} pending`);
+  else parts.push(syncText);
 
   return (
-    <p className="text-center text-[11px] text-textSubtle font-medium -mt-1 pb-1 px-4">
-      {syncText}
-      {pendingCount > 0 && (
-        <span>
-          {' '}
-          · {pendingCount} pending
-        </span>
-      )}
-      {!isOnline && pendingCount === 0 && <span> · Offline</span>}
+    <p className="text-center money-caption text-textSubtle font-medium pt-2 pb-2 px-4">
+      {parts.join(' · ')}
       {showSyncNow && (
-        <span>
-          {' '}
-          ·{' '}
+        <>
+          {' · '}
           <button
             type="button"
             onClick={onSync}
             disabled={isSyncing}
             className="text-accent font-semibold disabled:opacity-50"
           >
-            {isSyncing ? 'Syncing…' : 'Sync now'}
+            {isSyncing ? 'Syncing…' : 'Sync Now'}
           </button>
-        </span>
+        </>
       )}
     </p>
   );

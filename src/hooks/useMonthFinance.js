@@ -5,6 +5,7 @@ import {
   calcSavingsTotal,
   calcTotalAllocated,
   calcCategoryStats,
+  calcSavingsBucketStats,
   hasBudgetLimits,
   filterMonthExpenses,
   groupLedgerByDate,
@@ -50,6 +51,7 @@ export function useMonthFinance(vault, selectedMonth, selectedYear) {
       0,
     );
     const hasBudgets = hasBudgetLimits(budgets);
+    const savingsStats = calcSavingsBucketStats(totalSaved, budgets);
 
     return {
       monthKey,
@@ -71,6 +73,7 @@ export function useMonthFinance(vault, selectedMonth, selectedYear) {
       categoryStats,
       totalBudgetUsable,
       hasBudgets,
+      savingsStats,
     };
   }, [expenses, monthlyConfigs, selectedMonth, selectedYear]);
 }

@@ -1,82 +1,90 @@
 # Capital Compass
 
-Personal finance PWA for monthly spending, budgets, and credit card tracking. Sign in with Google; entries and month setup sync to your Firebase account.
+Personal finance PWA for tracking monthly spending by bucket. Sign in with Google; entries and month setup sync to your Firebase account.
 
 ## Features
 
-- **Monthly overview** — inflow, spending, net savings, and budget bars by category (Fixed, Survival, Lifestyle, Irregular, Savings)
-- **Month setup** — base income and per-category limits; copy income and limits from last month
-- **Transaction ledger** — search, category filters, edit and delete with undo
-- **Entry types** — expense, income, and reversal (refund); payment method on outflows (UPI, Credit Card, Cash)
-- **Quick templates** — save frequent entries on this device and reuse them when logging (up to 12)
+- **Home** — month summary, budgets, today's entries, quick add, year insights, rollover, and card balance
+- **Ledger** — full month list with search and category filters
+- **Buckets** — Fixed, Survival, Lifestyle, Irregular, and Savings
+- **Month setup** — base income and per-bucket limits; copy from last month
+- **Entry types** — Out, In, Refund; payment method on outflows (UPI, Credit Card, Cash)
+- **Quick templates** — save frequent entries on this device (up to 12, local only)
 - **Credit card** — running balance and settle-card payments
-- **Savings rollover** — move last month’s net savings into this month (dismissible per month)
-- **Year insights** — year totals, category breakdown, highlights, month grid (no bar charts)
+- **Savings rollover** — move last month's surplus into this month (dismissible per month)
+- **Year Insights** — yearly spend, bucket breakdown, monthly bar chart, highlights
 - **Privacy mode** — mask amounts in the UI
-- **Light / dark theme** — neutral charcoal dark mode
-- **Offline support** — writes queue locally and sync when back online; manual **Sync now** / **Retry**
-- **Installable PWA** — phone and desktop
+- **Light / dark theme**
+- **Offline support** — writes queue locally and sync when back online
+- **Installable PWA**
 
-## Using the app
+## Navigation
 
-### Navigation
-
-| Screen | Phone | Desktop (md+) |
-|--------|-------|----------------|
-| Overview / Ledger | Bottom tabs | Tabs under the header |
-| **New Entry** | Center **+** on the tab bar seam | **New Entry** in the top header |
+| Action | Phone | Desktop (md+) |
+|--------|-------|-----------------|
+| Home / Ledger | Bottom tabs | Tabs under header |
+| New Entry | Center **+** on tab bar | **New Entry** in header |
 | Data Vault | Archive icon in header | Same |
+| Swipe | Home ↔ Ledger | N/A |
 
-### Month setup
+## Home screen
 
-Open **Month Setup** from the overview (gear on the budget section). Set **Base Income** and **Category Limits**, then **Save Configuration**. **Total Allocated** updates live as you type (includes Savings); turns red if it exceeds income. **Copy from Last Month** fills income and limits from the previous month (last month’s income is shown as a hint). Modals are centered on screen with scrollable content.
+Top to bottom:
 
-### Edit entry
+1. **MoneyHero** — left this month, in/out, spend ratio
+2. **Year Insights** — opens annual summary modal
+3. **Rollover banner** — if last month had surplus (dismissible)
+4. **Card balance** — if credit card debt exists
+5. **Budgets** — collapsible bucket bars, settings gear, proportional/bucket toggle
+6. **Quick Add** — template chips
+7. **Today** — today's entries (current month only)
 
-When editing, type · category · payment method and the **date** appear at the top (date is read-only). Change amount, description, or use **Adjust by**; the transaction date cannot be changed.
+Open **Month Setup** from the budgets gear icon. Set **Base Income** and **Category Limits**, then **Save Configuration**.
 
-### Sync
+## Ledger
 
-| What you see | Meaning |
-|--------------|---------|
-| Status line under the month stepper | Last successful Firestore sync (e.g. “Synced 2m ago”) |
-| `N pending` | Local changes waiting to upload |
-| **Offline** banner | No network; saves stay on device |
-| **Retry** (top banner) | Push pending changes now |
-| **Sync now** (status line) | Same as Retry; shown when offline or pending |
+Search by description or category. Tap a bucket on Home to filter the ledger by that category. Swipe entries are grouped by date.
 
-While online, Firestore keeps data live via listeners. When a write fails (offline or network error), it is queued in `localStorage` per account and merged into the UI until it uploads.
+## Year Insights
 
-- **Automatic:** pending queue flushes when the browser fires `online`.
-- **Manual:** tap **Retry** or **Sync now** after you reconnect.
-- If you are online with nothing pending, **Sync now** is hidden — there is nothing to push; the listener still refreshes data.
+- **Year Spent** with net left/short for the year
+- **Where It Went** — bucket breakdown with bars
+- **Monthly Spend** — 12-bar chart; tap a bar to jump to that month
+- **Highlights** — best savings month and heaviest spend month
 
-### Savings rollover
+## Sync
 
-If last month had positive net savings, a **Move Here** banner appears. Tap **X** to dismiss for **that month only** — switch to another month and the banner can appear there if that month also has savings to import. Dismissing does not move the balance. The same month stays dismissed until you clear site data or remove `cc-rollover-dismissed` in localStorage.
+Status line under the month stepper shows last sync time, pending count, or offline state.
 
-### Quick templates
+| Status | Meaning |
+|--------|---------|
+| Synced Xm ago | Last successful Firestore sync |
+| N pending | Local changes waiting to upload |
+| Offline | No network; saves stay on device |
+| Sync Now | Push pending changes (shown when offline or pending) |
 
-Templates are **not** scheduled recurring charges. They are one-tap presets for manual logging:
+While online, Firestore listeners keep data live. Failed writes queue in `localStorage` per account and merge into the UI until uploaded.
 
-1. **New Entry** → fill category and description (amount optional).
-2. Tap **Save as template**.
-3. Next time, open **New Entry** → tap a chip under **Quick templates** → adjust date/amount → save.
+- **Automatic:** pending queue flushes on `online`
+- **Manual:** tap **Sync Now** after reconnecting
 
-Remove a template: **long-press** (or right-click) its chip. Templates live in **this browser only** (`localStorage`); they do not sync across devices.
+## Quick templates
 
-### Data Vault
+Templates are one-tap presets, not recurring charges:
 
-Open from the header archive icon. Subtitle: **Export and Backup**.
+1. **New Entry** → fill category and description
+2. Tap **Save as Template**
+3. Next time, tap a chip under **Quick Templates**
 
-- **Export** (collapsible) → current month or full backup → JSON / CSV
-- **Import** (collapsible) → JSON merge
-- **Install App** — plain card when not installed (not a submenu)
-- **Sign Out** — standalone button
+Remove a template: long-press its chip. Templates live in **this browser only**; they do not sync.
 
-### Year insights
+## Savings rollover
 
-From the overview: year net/spent, **Where It Went** by category, **Highlights** (best savings / most spent month), and a **Months** grid to jump to any month.
+If last month had positive net savings, a **Move Here** banner appears. Tap **X** to dismiss for that month only. Dismissing does not move the balance. Stored in `localStorage` (`cc-rollover-dismissed`).
+
+## Data Vault
+
+Header archive icon. Export/import JSON and CSV, install help, sign out.
 
 ## Stack
 
@@ -86,34 +94,25 @@ From the overview: year net/spent, **Where It Went** by category, **Highlights**
 
 ## Local setup
 
-1. **Install dependencies**
-
 ```bash
 npm install
-```
-
-2. **Environment variables**
-
-```bash
 cp .env.example .env
 ```
 
-Fill in all `VITE_FIREBASE_*` values from [Firebase Console](https://console.firebase.google.com/) → Project settings → Your apps.
+Fill all `VITE_FIREBASE_*` values from [Firebase Console](https://console.firebase.google.com/) → Project settings → Your apps.
 
-3. **Firestore security rules** (first time only)
+Deploy Firestore rules (first time):
 
 ```bash
 npx firebase login
 npm run firebase:deploy-rules
 ```
 
-4. **Run locally**
+Run locally:
 
 ```bash
 npm run dev
 ```
-
-Open the URL shown in the terminal (usually `http://localhost:5173`).
 
 ## Scripts
 
@@ -123,45 +122,44 @@ Open the URL shown in the terminal (usually `http://localhost:5173`).
 | `npm run build` | Production build → `dist/` |
 | `npm run preview` | Preview production build |
 | `npm test` | Unit tests (Vitest) |
-| `npm run test:watch` | Vitest in watch mode |
+| `npm run test:watch` | Vitest watch mode |
 | `npm run lint` | ESLint |
-| `npm run icons` | Regenerate PWA icons from `assets/icons/` |
+| `npm run icons` | Regenerate PWA icons |
 | `npm run firebase:deploy-rules` | Deploy `firestore.rules` |
 
-## Deploy and install on devices
+## Deploy
 
-See **[DEPLOY.md](./DEPLOY.md)** for GitHub, Vercel, Firebase authorized domains, and installing the PWA on iOS, Android, and PC.
+See [DEPLOY.md](./DEPLOY.md) for GitHub, Vercel, Firebase domains, and PWA install steps.
 
 ## Project layout
 
 ```
 src/
-  App.jsx                      Shell, views, sync UI, modals
-  useVault.js                  Firestore listeners + offline pending queue
-  TransactionModal.jsx         New Entry / Edit Entry, templates
-  MonthlyConfigModal.jsx       Month setup (income + budgets)
-  SettleModal.jsx              Credit card settlement
-  VaultModal.jsx               Export / import / sign out
-  constants.js                 Categories, colors, payment methods
+  App.jsx                 Shell, views, sync, modals
+  useVault.js             Firestore + offline pending queue
+  TransactionModal.jsx    New / edit entry, templates
+  MonthlyConfigModal.jsx  Month setup
+  SettleModal.jsx         Credit card settlement
+  VaultModal.jsx          Export, import, sign out
+  constants.js            Categories, colors, messages
+  navViews.js               Home / Ledger tab ids
   hooks/
-    useMonthFinance.js         Per-month totals and budget math
-    useTheme.js                Light / dark
-    usePrivateMode.js          Mask amounts
-    useSyncBadge.js            PWA app badge for pending count
+    useMonthFinance.js    Per-month totals and budget math
+    useTheme.js           Light / dark
+    usePrivateMode.js     Mask amounts
+    useSyncBadge.js       PWA badge for pending count
   components/
-    AppHeader.jsx              Title, New Entry (desktop), vault, theme
-    DashboardPanel.jsx         Overview, rollover banner, budgets
-    LedgerPanel.jsx            Transaction list
-    FloatingAddButton.jsx      Mobile + FAB on tab bar seam
-    ui/ModalShell.jsx          Centered modal with scroll body
-    YearInsightsModal.jsx      Annual summary
+    TodayPanel.jsx        Home screen
+    LedgerPanel.jsx       Transaction list
+    YearInsightsModal.jsx Annual summary
+    MoneyHero.jsx         Month summary card
+    ui/ModalShell.jsx     Centered modal shell
   utils/
-    pendingSyncStorage.js      Offline write queue
-    entryTemplates.js          Quick templates (local only)
-    yearStats.js               Year/month aggregates for insights
-    financeMath.js             Budget and savings calculations
-firestore.rules                Per-user data access (deploy to Firebase)
-firebase.json                  Firebase CLI config
+    pendingSyncStorage.js Offline write queue
+    entryTemplates.js     Quick templates (local)
+    yearStats.js          Year aggregates
+    financeMath.js        Budget and savings math
+firestore.rules           Per-user data access
 ```
 
 ## Data and privacy
@@ -169,13 +167,13 @@ firebase.json                  Firebase CLI config
 | Data | Stored where |
 |------|----------------|
 | Expenses, month configs | Firestore (`users/{uid}/…`) |
-| Pending offline writes | `localStorage` (per uid, this device) |
-| Entry templates | `localStorage` (this device only) |
-| Rollover banner dismissed | `localStorage` (`cc-rollover-dismissed` JSON list per month) |
-| Theme, private mode, last payment method | `localStorage` |
+| Pending offline writes | `localStorage` (per uid, per device) |
+| Entry templates | `localStorage` (per device) |
+| Rollover dismissed | `localStorage` (`cc-rollover-dismissed`) |
+| Theme, private mode, budget display mode | `localStorage` |
 
-## Security notes
+## Security
 
-- Never commit `.env` (it is gitignored).
-- Deploy `firestore.rules` before sharing the app with anyone.
-- Add your production URL to Firebase **Authentication → Authorized domains**.
+- Never commit `.env`
+- Deploy `firestore.rules` before sharing the app
+- Add production URLs to Firebase **Authentication → Authorized domains**

@@ -4,7 +4,7 @@ const SWIPE_MIN_PX = 56;
 const SWIPE_MAX_VERTICAL_RATIO = 0.75;
 
 /**
- * Horizontal swipe on touch devices (overview ↔ ledger).
+ * Horizontal swipe on touch devices (home ↔ ledger).
  * Ignores mostly-vertical gestures so scrolling still works.
  */
 export function useHorizontalSwipe({ onSwipeLeft, onSwipeRight, enabled = true }) {

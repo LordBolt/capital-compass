@@ -1,62 +1,133 @@
 import { BarChart3, ChevronDown, Settings, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { CAT_COLORS, EXPENSE_CATEGORIES, MONTH_NAMES } from '../constants';
+import { CAT_COLORS, EXPENSE_CATEGORIES, INCOME_COLORS, MONTH_NAMES } from '../constants';
 import { fmt } from '../utils';
-import { isBudgetLiquidityConstrained, isBucketUsableBelowRemaining } from '../utils/financeMath';
+import {
+  calcDaySpent,
+  filterTodayExpenses,
+  isBudgetLiquidityConstrained,
+  isBucketUsableBelowRemaining,
+} from '../utils/financeMath';
+import { loadEntryTemplates } from '../utils/entryTemplates';
 import MoneyHero from './MoneyHero';
-
-function budgetBarFill(cat, isOver) {
-  if (isOver) return CAT_COLORS[cat] ?? '#8e8e93';
-  return CAT_COLORS[cat] ?? '#8e8e93';
-}
+import SavingsBucketRow from './SavingsBucketRow';
 
 const BUDGET_MODE_STORAGE_KEY = 'cc-budget-value-mode';
 
-export default function DashboardPanel({
+function EntryRow({ item, currency, mask, onEdit }) {
+  const isPayment = item.type === 'payment';
+  const isIncome = item.type === 'income';
+  const dotColor = isPayment
+    ? 'var(--color-success)'
+    : isIncome
+      ? INCOME_COLORS[item.category] || 'var(--color-success)'
+      : CAT_COLORS[item.category] || 'var(--color-accent)';
+
+  const time = new Date(item.timestamp).toLocaleTimeString('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+  return (
+    <button
+      type="button"
+      onClick={() => onEdit(item)}
+      className="w-full text-left px-4 py-3.5 flex items-center gap-3 active:bg-fill/40 transition-colors border-b border-glassBorder last:border-b-0"
+    >
+      <span
+        className="w-2 h-2 rounded-full shrink-0 mt-0.5"
+        style={{ backgroundColor: dotColor }}
+        aria-hidden
+      />
+      <section className="min-w-0 flex-1">
+        <p className="money-row truncate">{item.desc}</p>
+        <p className="money-caption text-textMuted mt-0.5">
+          {time}
+          {item.method ? ` · ${item.method}` : ''}
+        </p>
+      </section>
+      <p
+        className={`money-row shrink-0 tabular-nums ${
+          isIncome ? 'text-success' : isPayment ? 'text-textMuted' : 'text-textMain'
+        }`}
+      >
+        {isIncome ? '+' : ''}
+        {currency}
+        {mask(fmt(item.amount))}
+      </p>
+    </button>
+  );
+}
+
+export default function TodayPanel({
   finance,
   vault,
   mask,
   isPrivate,
   monthIndex,
   year,
+  isCurrentMonth = true,
+  rolloverDismissed = false,
+  onCategoryFilter,
+  onEditEntry,
+  onQuickAdd,
   onOpenConfig,
   onOpenSettle,
   onRollover,
   onDismissRollover,
-  rolloverDismissed = false,
-  onOpenLedger,
   onOpenYearInsights,
-  onCategoryFilter,
 }) {
+  const [templates, setTemplates] = useState([]);
   const [budgetsOpen, setBudgetsOpen] = useState(true);
   const [budgetValueMode, setBudgetValueMode] = useState(() => {
     if (typeof window === 'undefined') return 'left';
     const saved = window.localStorage.getItem(BUDGET_MODE_STORAGE_KEY);
     return saved === 'proportional' ? 'proportional' : 'left';
   });
+
+  const now = useMemo(() => new Date(), []);
+  const todayLabel = now.toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+  });
+  const monthLabel = `${MONTH_NAMES[monthIndex]} ${year}`;
+
   const {
-    totalInflow,
-    totalSpent,
-    netSavings,
-    ccBalance,
-    totalAllocated,
-    totalSaved,
-    totalBudgetUsable,
     categoryStats,
     hasBudgets,
+    savingsStats,
+    totalSaved,
+    totalAllocated,
+    totalBudgetUsable,
+    currentMonthExpenses,
+    netSavings,
+    totalInflow,
+    totalSpent,
+    ccBalance,
     prevNetSavings,
     hasRollover,
-    sortedExpenses,
   } = finance;
-
-  const monthLabel = `${MONTH_NAMES[monthIndex]} ${year}`;
 
   const showProportionalOption = useMemo(
     () => isBudgetLiquidityConstrained(categoryStats),
     [categoryStats],
   );
-
   const displayMode = showProportionalOption ? budgetValueMode : 'left';
+
+  const todayEntries = useMemo(
+    () =>
+      filterTodayExpenses(currentMonthExpenses, now).sort(
+        (a, b) => Number(b.timestamp) - Number(a.timestamp),
+      ),
+    [currentMonthExpenses, now],
+  );
+
+  const daySpent = useMemo(() => calcDaySpent(currentMonthExpenses, now), [currentMonthExpenses, now]);
+
+  useEffect(() => {
+    setTemplates(loadEntryTemplates());
+  }, []);
 
   useEffect(() => {
     if (!showProportionalOption && budgetValueMode === 'proportional') {
@@ -244,7 +315,7 @@ export default function DashboardPanel({
                       className="h-full block rounded-full transition-[width] duration-500 ease-out"
                       style={{
                         width: `${capped}%`,
-                        backgroundColor: budgetBarFill(cat, stats.isOver),
+                        backgroundColor: CAT_COLORS[cat] ?? '#8e8e93',
                       }}
                     />
                   </span>
@@ -252,7 +323,7 @@ export default function DashboardPanel({
                     {vault.currency}
                     {mask(fmt(stats.spent))} of {vault.currency}
                     {mask(fmt(stats.limit))}
-                    <span className="text-accent ml-1">· View in ledger</span>
+                    <span className="text-accent ml-1">· View in Ledger</span>
                   </p>
                 </button>
               );
@@ -266,19 +337,70 @@ export default function DashboardPanel({
                 Set Income & Limits
               </button>
             )}
+            {(savingsStats || totalSaved > 0) && (
+              <SavingsBucketRow
+                savingsStats={savingsStats}
+                totalSaved={totalSaved}
+                currency={vault.currency}
+                mask={mask}
+                onTap={() => onCategoryFilter?.('Savings')}
+                compact
+              />
+            )}
           </section>
         )}
       </article>
 
-      <button
-        type="button"
-        onClick={onOpenLedger}
-        className="w-full py-3 rounded-xl text-sm font-medium text-accent active:opacity-70 md:hidden"
-      >
-        {sortedExpenses.length > 0
-          ? `See all ${sortedExpenses.length} transactions`
-          : 'Open Ledger'}
-      </button>
+      {templates.length > 0 && (
+        <section>
+          <p className="money-caption text-textMuted mb-2 px-1">Quick Add</p>
+          <section className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+            {templates.slice(0, 6).map((tpl) => (
+              <button
+                key={tpl.id}
+                type="button"
+                onClick={() => onQuickAdd?.(tpl)}
+                className="shrink-0 px-4 py-2.5 rounded-full bg-fill text-textMain money-caption font-semibold active:opacity-70 max-w-[9rem] truncate"
+              >
+                {tpl.label || tpl.desc}
+              </button>
+            ))}
+          </section>
+        </section>
+      )}
+
+      {isCurrentMonth && (
+      <section>
+        <header className="flex items-baseline justify-between px-1 mb-2">
+          <h2 className="money-row font-semibold text-textMain">{todayLabel}</h2>
+          <p className="money-caption text-textMuted tabular-nums">
+            {vault.currency}
+            {mask(fmt(daySpent))} spent
+          </p>
+        </header>
+
+        {todayEntries.length === 0 ? (
+          <article className="surface-card px-4 py-10 text-center">
+            <p className="money-row text-textMuted">Nothing logged yet</p>
+            <p className="money-caption text-textSubtle mt-2">
+              Tap + to log an expense or transfer
+            </p>
+          </article>
+        ) : (
+          <article className="surface-grouped">
+            {todayEntries.map((item) => (
+              <EntryRow
+                key={item.id}
+                item={item}
+                currency={vault.currency}
+                mask={mask}
+                onEdit={onEditEntry}
+              />
+            ))}
+          </article>
+        )}
+      </section>
+      )}
     </section>
   );
 }

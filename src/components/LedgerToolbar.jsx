@@ -12,7 +12,7 @@ export default function LedgerToolbar({
   const filterLabel = describeLedgerFilter(filter);
 
   return (
-    <section className="space-y-3 mb-4">
+    <section className="space-y-2 mb-4">
       <section className="relative">
         <Search
           size={18}
@@ -23,7 +23,7 @@ export default function LedgerToolbar({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search description or category…"
-          className="input-field w-full rounded-xl py-3.5 pl-10 pr-10 text-[15px] font-medium"
+          className="input-field w-full rounded-xl py-3.5 pl-10 pr-10 money-row"
           aria-label="Search ledger"
         />
         {searchQuery && (
@@ -38,20 +38,21 @@ export default function LedgerToolbar({
         )}
       </section>
 
-      {filterLabel && (
+      {(filterLabel || filteredCount !== totalCount) && (
         <section className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs text-textMuted">
-            Showing {filteredCount} of {totalCount}
+          {filterLabel && (
+            <button
+              type="button"
+              onClick={onClearFilter}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full money-caption font-semibold bg-fill text-textMain"
+            >
+              {filterLabel}
+              <X size={14} aria-hidden />
+            </button>
+          )}
+          <span className="money-caption text-textMuted">
+            {filteredCount} of {totalCount}
           </span>
-          <button
-            type="button"
-            onClick={onClearFilter}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-accent/15 text-accent border border-accent/30"
-          >
-            {filterLabel}
-            <X size={14} aria-hidden />
-            <span className="sr-only">Clear filter</span>
-          </button>
         </section>
       )}
     </section>

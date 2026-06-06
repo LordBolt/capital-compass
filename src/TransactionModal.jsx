@@ -12,9 +12,10 @@ import {
   INCOME_RECEIPT_METHODS,
   DEFAULT_INCOME_RECEIPT_METHOD,
   getDefaultDescriptionForCategory,
+  OFFLINE_SAVED_MSG,
 } from './constants';
 import { newExpenseId } from './utils/ids';
-import { useRegisterBackClose } from './context/BackStackContext';
+import { useBackAwareClose, useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 import ConfirmDialog from './components/ConfirmDialog';
 import {
@@ -23,7 +24,6 @@ import {
   upsertEntryTemplate,
 } from './utils/entryTemplates';
 
-const OFFLINE_SAVED_MSG = 'Saved offline — will sync when you are back online';
 const METHOD_STORAGE_KEY = 'cc-last-payment-method';
 
 const FIELD_LABEL = 'text-[11px] font-bold text-textMuted mb-2 block';
@@ -50,7 +50,7 @@ function formatEntryDate(timestamp) {
 }
 
 function formatIsoDateDisplay(dateStr) {
-  if (!dateStr) return 'Select date';
+  if (!dateStr) return 'Select Date';
   const [y, m, d] = dateStr.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('en-IN', {
     day: '2-digit',
@@ -75,7 +75,7 @@ function entryTypeLabel(type) {
     expense: 'Out',
     income: 'In',
     reversal: 'Refund',
-    payment: 'Card payment',
+    payment: 'Card Payment',
   };
   return labels[type] || type;
 }
@@ -198,6 +198,7 @@ export default function TransactionModal({
   editingItem,
   selectedMonth,
   selectedYear,
+  seedTemplate,
   onSuccess,
   onError,
 }) {
@@ -254,6 +255,15 @@ export default function TransactionModal({
       ? cleanNum(amount) + adjustDelta
       : null;
 
+  const applyTemplate = useCallback((tpl) => {
+    const tplType = tpl.type || 'expense';
+    setType(tplType);
+    setCategory(tpl.category || '');
+    setDesc(tpl.desc || '');
+    setMethod(resolveMethodForType(tplType, tpl.method || DEFAULT_PAYMENT_METHOD));
+    if (tpl.amount) setAmount(liveFormat(String(tpl.amount)));
+  }, []);
+
   useEffect(() => {
     if (!isOpen) return;
     if (editingItem) {
@@ -293,27 +303,22 @@ export default function TransactionModal({
       }
       setAdjustBy('');
     }
-  }, [editingItem, isOpen, selectedMonth, selectedYear, maxDateStr, yyyy, mm]);
+    if (!editingItem && seedTemplate) {
+      applyTemplate(seedTemplate);
+    }
+  }, [editingItem, isOpen, selectedMonth, selectedYear, maxDateStr, yyyy, mm, seedTemplate, applyTemplate]);
 
   const closeDeleteConfirm = useCallback(() => setDeleteConfirm(false), []);
+  const close = useBackAwareClose(onClose);
 
   const refreshTemplates = useCallback(() => {
     setTemplates(loadEntryTemplates());
   }, []);
 
-  const applyTemplate = useCallback((tpl) => {
-    const tplType = tpl.type || 'expense';
-    setType(tplType);
-    setCategory(tpl.category || '');
-    setDesc(tpl.desc || '');
-    setMethod(resolveMethodForType(tplType, tpl.method || DEFAULT_PAYMENT_METHOD));
-    if (tpl.amount) setAmount(liveFormat(String(tpl.amount)));
-  }, []);
-
   const offerUndoDelete = useCallback(
     async (snapshot) => {
       const result = await vault.deleteTransaction(snapshot.id);
-      onClose();
+      close();
       onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : 'Transaction deleted', {
         action: {
           label: 'Undo',
@@ -328,7 +333,7 @@ export default function TransactionModal({
         },
       });
     },
-    [vault, onClose, onSuccess, onError],
+    [vault, close, onSuccess, onError],
   );
 
   const canSaveTemplate = useMemo(
@@ -383,7 +388,7 @@ export default function TransactionModal({
   if (editingItem?.type === 'payment') {
     return (
       <>
-        <ModalShell isOpen={isOpen} onClose={onClose} title="Settlement locked">
+        <ModalShell isOpen={isOpen} onClose={onClose} title="Settlement Locked">
           <section className="space-y-5">
             <article className="rounded-xl p-5 border border-danger/30 bg-cardBg text-center text-sm text-textMuted">
               Settlements protect balance calculations and cannot be edited. Delete and create a new one if needed.
@@ -474,7 +479,7 @@ export default function TransactionModal({
         const result = await vault.logTransaction(payload);
         onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : 'Transaction saved');
       }
-      onClose();
+      close();
     } catch (err) {
       onError?.(err.message || 'Could not save transaction');
     } finally {
@@ -488,6 +493,8 @@ export default function TransactionModal({
         isOpen={isOpen}
         onClose={onClose}
         title={editingItem ? 'Edit Entry' : 'New Entry'}
+        size="lg"
+        variant="centered"
       >
         <section className="space-y-5">
           {editingItem && (
@@ -502,7 +509,7 @@ export default function TransactionModal({
 
           {!editingItem && templates.length > 0 && (
             <section>
-              <label className={FIELD_LABEL}>Quick templates</label>
+              <label className={FIELD_LABEL}>Quick Templates</label>
               <section className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
                 {templates.map((tpl) => (
                   <button
@@ -613,7 +620,7 @@ export default function TransactionModal({
 
           {editingItem && (
             <section>
-              <label className={FIELD_LABEL}>Adjust by</label>
+              <label className={FIELD_LABEL}>Adjust By</label>
               <section className="relative entry-amount-slot">
                 <span className="absolute left-4 top-1/2 z-[1] -translate-y-1/2 text-base font-bold text-textMuted pointer-events-none">
                   {vault.currency}
@@ -654,7 +661,7 @@ export default function TransactionModal({
               {(isOutflow || isIncome) && (
                 <section>
                   <label className={FIELD_LABEL}>
-                    {isIncome ? 'Received via' : 'Payment method'}
+                    {isIncome ? 'Received Via' : 'Payment Method'}
                   </label>
                   <SegmentRow
                     options={methodOptions.map((pm) => ({ id: pm, label: pm }))}
@@ -696,7 +703,7 @@ export default function TransactionModal({
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-dashed border-glassBorder text-sm font-semibold text-textMuted active:bg-fill/30"
             >
               <BookmarkPlus size={18} />
-              Save as template
+              Save as Template
             </button>
           )}
 

@@ -202,3 +202,42 @@ export function calcSpendRatio(totalInflow, totalSpent) {
   if (totalInflow <= 0) return null;
   return roundMoney((totalSpent / totalInflow) * 100);
 }
+
+/** Savings goal progress from logged Savings entries vs month limit (display only). */
+export function calcSavingsBucketStats(totalSaved, budgets) {
+  const limit = cleanNum(budgets?.Savings) || 0;
+  if (limit <= 0) return null;
+  const spent = roundMoney(totalSaved);
+  const remaining = roundMoney(limit - spent);
+  return {
+    limit,
+    spent,
+    remaining,
+    percent: limit > 0 ? (spent / limit) * 100 : 0,
+    isOver: remaining < 0,
+    goalMet: spent >= limit,
+  };
+}
+
+/** Entries whose timestamp falls on the reference calendar day. */
+export function filterTodayExpenses(expenses, referenceDate = new Date()) {
+  const ref = referenceDate;
+  return expenses.filter((e) => {
+    const ts = Number(e.timestamp);
+    if (!Number.isFinite(ts)) return false;
+    const d = new Date(ts);
+    return (
+      d.getDate() === ref.getDate() &&
+      d.getMonth() === ref.getMonth() &&
+      d.getFullYear() === ref.getFullYear()
+    );
+  });
+}
+
+/** Total outflow (expense minus reversal) for entries on a calendar day. */
+export function calcDaySpent(expenses, referenceDate = new Date()) {
+  const dayEntries = filterTodayExpenses(expenses, referenceDate);
+  const spent = sumBy(dayEntries, (e) => e.type === 'expense');
+  const rev = sumBy(dayEntries, (e) => e.type === 'reversal');
+  return roundMoney(spent - rev);
+}

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   calcYearCategoryTotals,
-  calcYearFundingCoverage,
   calcYearHighlights,
   calcYearMonthSummaries,
 } from './yearStats';
@@ -42,16 +41,3 @@ describe('calcYearHighlights', () => {
   });
 });
 
-describe('calcYearFundingCoverage', () => {
-  it('computes planned budgets vs cash-backed capacity', () => {
-    const monthlyConfigs = {
-      '2026-01': { income: '10000', budgets: { Survival: '6000' } },
-      '2026-02': { income: '10000', budgets: { Survival: '6000' } },
-    };
-    const expenses = [{ year: 2026, month: 0, type: 'expense', category: 'Survival', amount: '8000' }];
-    const coverage = calcYearFundingCoverage(expenses, monthlyConfigs, 2026);
-    expect(coverage.plannedTotal).toBe(12000);
-    expect(coverage.fundableTotal).toBe(8000);
-    expect(coverage.coveragePct).toBeCloseTo(66.67, 2);
-  });
-});

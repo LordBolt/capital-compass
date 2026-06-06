@@ -6,18 +6,12 @@ import {
   signInWithRedirect,
 } from 'firebase/auth';
 import { auth, provider } from './firebase';
-
-function isStandalonePwa() {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.navigator.standalone === true
-  );
-}
+import { isStandaloneDisplay } from './utils/pwaDisplay';
 
 export default function Auth() {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState(null);
-  const showPwaHint = isStandalonePwa();
+  const showPwaHint = isStandaloneDisplay();
 
   useEffect(() => {
     if (!auth) {
@@ -26,6 +20,7 @@ export default function Auth() {
     }
 
     let settled = false;
+    let timeoutId = null;
     const finish = () => {
       if (!settled) {
         settled = true;
@@ -48,12 +43,13 @@ export default function Auth() {
         if (auth.currentUser) {
           finish();
         } else {
-          window.setTimeout(finish, 400);
+          timeoutId = window.setTimeout(finish, 400);
         }
       });
 
     return () => {
       settled = true;
+      if (timeoutId != null) window.clearTimeout(timeoutId);
       unsub();
     };
   }, []);
@@ -66,7 +62,7 @@ export default function Auth() {
     setError(null);
     setBusy(true);
     try {
-      if (isStandalonePwa()) {
+      if (isStandaloneDisplay()) {
         await signInWithRedirect(auth, provider);
         return;
       }
