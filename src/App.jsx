@@ -355,7 +355,7 @@ function MainApp() {
 
         <div
           key={`${activeView}-${selectedMonth}-${selectedYear}`}
-          className="touch-pan-y min-h-[50vh] animate-fade-in"
+          className="touch-pan-y min-h-[50vh]"
           {...swipeHandlers}
         >
             {activeView === 'home' && (

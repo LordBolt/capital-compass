@@ -262,7 +262,7 @@ export default function TodayPanel({
         </section>
 
         {budgetsOpen && (
-          <section className="border-t border-glassBorder animate-fade-in">
+          <section className="border-t border-glassBorder">
             {showProportionalOption && (
               <section className="px-4 pt-3 pb-1">
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-textSubtle mb-2">

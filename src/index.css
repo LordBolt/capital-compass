@@ -24,9 +24,9 @@
   --color-fill: #222830;
   --color-success: #7ddea8;
   --color-success-soft: rgba(125, 222, 168, 0.14);
-  --color-danger: #ff9aab;
-  --color-danger-bg: rgba(255, 154, 171, 0.14);
-  --color-danger-soft: rgba(255, 154, 171, 0.11);
+  --color-danger: #ff4d67;
+  --color-danger-bg: rgba(255, 77, 103, 0.16);
+  --color-danger-soft: rgba(255, 77, 103, 0.12);
   --color-warning: #ffd066;
   --color-overlay: rgba(6, 8, 12, 0.78);
   --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px rgba(0, 0, 0, 0.42);
@@ -185,8 +185,8 @@
   }
 
   .dark .insight-highlight--spent {
-    background: linear-gradient(155deg, var(--color-accent-soft) 0%, var(--color-card) 58%);
-    border-color: var(--color-accent-soft);
+    background: linear-gradient(155deg, rgba(154, 163, 178, 0.1) 0%, var(--color-card) 58%);
+    border-color: var(--color-border);
   }
 
   .month-pill--selected {

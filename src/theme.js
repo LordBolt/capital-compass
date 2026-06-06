@@ -16,8 +16,8 @@ export const darkColors = {
   textSubtle: '#6B7585',
   accentIndigo: '#FF8F70',
   success: '#7DDEA8',
-  danger: '#FF9AAB',
-  dangerBg: 'rgba(255, 154, 171, 0.14)',
+  danger: '#FF4D67',
+  dangerBg: 'rgba(255, 77, 103, 0.16)',
   warning: '#FFD066',
 };
 

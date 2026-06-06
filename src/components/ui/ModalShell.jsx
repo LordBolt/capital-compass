@@ -50,7 +50,7 @@ export default function ModalShell({
   if (variant === 'fullscreen') {
     return (
       <div
-        className="fixed inset-0 z-50 flex flex-col bg-bgDeep animate-fade-in md:items-center md:justify-center md:p-4 md:backdrop-blur-sm md:bg-[var(--color-overlay)]"
+        className="fixed inset-0 z-50 flex flex-col bg-bgDeep animate-overlay-in md:items-center md:justify-center md:p-4 md:bg-[var(--color-overlay)]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
@@ -61,7 +61,7 @@ export default function ModalShell({
         }}
       >
         <div
-          className={`flex flex-col w-full h-full min-h-0 overflow-hidden md:h-auto md:rounded-2xl md:border md:border-glassBorder md:bg-cardBg md:shadow-2xl md:animate-fade-up ${maxW}`}
+          className={`flex flex-col w-full h-full min-h-0 overflow-hidden md:h-auto md:rounded-2xl md:border md:border-glassBorder md:bg-cardBg md:shadow-2xl md:animate-modal-in ${maxW}`}
           style={{
             maxHeight:
               typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches
@@ -81,7 +81,7 @@ export default function ModalShell({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-3 backdrop-blur-sm animate-fade-in sm:px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center px-3 animate-overlay-in sm:px-4"
       style={{
         backgroundColor: 'var(--color-overlay)',
         paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0px))',
@@ -93,7 +93,7 @@ export default function ModalShell({
       onClick={handleClose}
     >
       <div
-        className={`w-full ${maxW} flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl border border-glassBorder bg-cardBg shadow-2xl animate-fade-up mx-auto`}
+        className={`w-full ${maxW} flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl border border-glassBorder bg-cardBg shadow-2xl animate-modal-in mx-auto`}
         style={{ maxHeight: MODAL_MAX_H }}
         onClick={(e) => e.stopPropagation()}
       >

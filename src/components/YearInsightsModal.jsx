@@ -11,7 +11,10 @@ import { useBackAwareClose, useRegisterBackClose } from '../context/BackStackCon
 import ModalShell from './ui/ModalShell';
 
 const SECTION_LABEL = 'text-[11px] font-bold text-textMuted uppercase tracking-wide';
-const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+
+function monthNumber(monthIndex) {
+  return String(monthIndex + 1).padStart(2, '0');
+}
 
 function netSavingsClass(net) {
   if (net > 0) return 'text-success';
@@ -35,7 +38,7 @@ function HighlightCard({ label, monthName, value, valueClassName, variant = 'neu
 
   return (
     <article className={`surface-card insight-highlight ${variantClass} p-3.5 min-h-[5.25rem] flex flex-col`}>
-      <p className="text-xs font-bold text-textMuted uppercase tracking-wide">{label}</p>
+      <p className={SECTION_LABEL}>{label}</p>
       <section className="mt-auto pt-3 flex items-end justify-between gap-3 w-full">
         <p className="text-sm font-semibold text-textMain">{monthName}</p>
         <p className={`money-display text-base font-semibold tabular-nums text-right shrink-0 ${valueClassName}`}>
@@ -66,6 +69,7 @@ function MonthlySpendChart({
             m.totalSpent > 0 ? Math.max(10, (m.totalSpent / maxSpent) * 100) : 0;
           const isSelected = viewYear === selectedYear && m.monthIndex === selectedMonth;
           const monthLabel = MONTH_NAMES[m.monthIndex];
+          const monthNum = monthNumber(m.monthIndex);
 
           return (
             <button
@@ -79,7 +83,7 @@ function MonthlySpendChart({
               aria-label={`${monthLabel}: ${currency}${mask(fmt(m.totalSpent))} spent`}
             >
               <span
-                className={`w-full max-w-[1.75rem] mx-auto rounded-t-md transition-all ${
+                className={`w-full max-w-[1.75rem] mx-auto rounded-t-md transition-colors duration-150 ${
                   isSelected
                     ? 'bg-accent shadow-[0_0_0_1px_var(--color-accent)]'
                     : m.totalSpent > 0
@@ -89,11 +93,11 @@ function MonthlySpendChart({
                 style={{ height: m.totalSpent > 0 ? `${heightPct}%` : '3px' }}
               />
               <span
-                className={`text-[10px] font-bold leading-none ${
+                className={`text-[10px] font-bold tabular-nums leading-none ${
                   isSelected ? 'text-accent' : 'text-textMuted'
                 }`}
               >
-                {MONTH_INITIALS[m.monthIndex]}
+                {monthNum}
               </span>
             </button>
           );
@@ -138,9 +142,6 @@ export default function YearInsightsModal({
   const yearNet = monthSummaries.reduce((s, m) => s + m.netSavings, 0);
   const yearSpent = monthSummaries.reduce((s, m) => s + m.totalSpent, 0);
   const hasAnyData = highlights.activeCount > 0;
-  const heaviestMonth = highlights.heaviest
-    ? monthSummaries[highlights.heaviest.monthIndex]
-    : null;
 
   return (
     <ModalShell
@@ -243,15 +244,7 @@ export default function YearInsightsModal({
 
         {hasAnyData && (
           <section className="space-y-2">
-            <section>
-              <p className={SECTION_LABEL}>Monthly Spend</p>
-              {heaviestMonth && highlights.heaviest.totalSpent > 0 && (
-                <p className="text-xs text-textMuted mt-0.5">
-                  Peak: {MONTH_NAMES[heaviestMonth.monthIndex]} · {vault.currency}
-                  {mask(fmt(heaviestMonth.totalSpent))}
-                </p>
-              )}
-            </section>
+            <p className={SECTION_LABEL}>Monthly Spend</p>
             <MonthlySpendChart
               monthSummaries={monthSummaries}
               currency={vault.currency}
@@ -265,7 +258,7 @@ export default function YearInsightsModal({
           </section>
         )}
 
-        {highlights.activeCount > 0 && (
+        {hasAnyData && (
           <section className="space-y-2">
             <p className={SECTION_LABEL}>Highlights</p>
             <section className="grid grid-cols-1 gap-2 sm:grid-cols-2">

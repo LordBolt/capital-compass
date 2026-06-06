@@ -37,7 +37,7 @@ function VaultMenu({ title, open, onToggle, children }) {
         />
       </button>
       {open && (
-        <section className="border-t border-glassBorder px-2 pb-2 pt-1 space-y-0.5 animate-fade-in">
+        <section className="border-t border-glassBorder px-2 pb-2 pt-1 space-y-0.5">
           {children}
         </section>
       )}
