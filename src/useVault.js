@@ -1,5 +1,13 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  setDoc,
+  deleteDoc,
+  onSnapshot,
+  writeBatch,
+  getDocsFromCache,
+} from 'firebase/firestore';
 import { db } from './firebase';
 import {
   matchesMonthYear,
@@ -14,6 +22,8 @@ import {
   removePendingOp,
   shouldQueueWrite,
   runFirestoreWrite,
+  isOfflineForSync,
+  getInitialLoadTimeoutMs,
 } from './utils/pendingSyncStorage';
 
 const BATCH_SIZE = 400;
@@ -57,6 +67,7 @@ export function useVault(user) {
     setIsLoading(true);
     setSyncError(null);
 
+    let cancelled = false;
     let expensesReady = false;
     let configsReady = false;
 
@@ -64,8 +75,49 @@ export function useVault(user) {
       if (expensesReady && configsReady) setIsLoading(false);
     };
 
+    const markExpensesReady = () => {
+      if (expensesReady) return;
+      expensesReady = true;
+      markReady();
+    };
+
+    const markConfigsReady = () => {
+      if (configsReady) return;
+      configsReady = true;
+      markReady();
+    };
+
+    const timeoutId = setTimeout(() => {
+      if (expensesReady && configsReady) return;
+      markExpensesReady();
+      markConfigsReady();
+    }, getInitialLoadTimeoutMs());
+
     const expensesRef = collection(db, 'users', user.uid, 'expenses');
     const configsRef = collection(db, 'users', user.uid, 'monthlyConfigs');
+
+    if (isOfflineForSync()) {
+      Promise.all([
+        getDocsFromCache(expensesRef).catch(() => null),
+        getDocsFromCache(configsRef).catch(() => null),
+      ]).then(([expSnap, cfgSnap]) => {
+        if (cancelled) return;
+        if (expSnap) {
+          const exps = [];
+          expSnap.forEach((d) => exps.push(d.data()));
+          setExpenses(exps);
+          markExpensesReady();
+        }
+        if (cfgSnap) {
+          const configs = {};
+          cfgSnap.forEach((d) => {
+            configs[d.id] = d.data();
+          });
+          setMonthlyConfigs(configs);
+          markConfigsReady();
+        }
+      });
+    }
 
     const unsubExpenses = onSnapshot(
       expensesRef,
@@ -74,19 +126,13 @@ export function useVault(user) {
         snapshot.forEach((d) => exps.push(d.data()));
         setExpenses(exps);
         markSynced();
-        if (!expensesReady) {
-          expensesReady = true;
-          markReady();
-        }
+        markExpensesReady();
         setSyncError(null);
       },
       (err) => {
         console.error(err);
         setSyncError(err.message);
-        if (!expensesReady) {
-          expensesReady = true;
-          markReady();
-        }
+        markExpensesReady();
       },
     );
 
@@ -99,22 +145,18 @@ export function useVault(user) {
         });
         setMonthlyConfigs(configs);
         markSynced();
-        if (!configsReady) {
-          configsReady = true;
-          markReady();
-        }
+        markConfigsReady();
       },
       (err) => {
         console.error(err);
         setSyncError((prev) => prev || err.message);
-        if (!configsReady) {
-          configsReady = true;
-          markReady();
-        }
+        markConfigsReady();
       },
     );
 
     return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
       unsubExpenses();
       unsubConfigs();
     };

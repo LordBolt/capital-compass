@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { BookmarkPlus, Calendar, Check } from 'lucide-react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { BookmarkPlus, Calendar, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { liveFormat, cleanNum, parseAdjustBy, formatAdjustByInput } from './utils';
 import { wouldCcDeleteCauseNegativeBalance } from './utils/financeMath';
 import {
@@ -47,6 +47,27 @@ function formatEntryDate(timestamp) {
     month: 'short',
     year: 'numeric',
   });
+}
+
+function formatIsoDateDisplay(dateStr) {
+  if (!dateStr) return 'Select date';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function shiftIsoDate(dateStr, deltaDays, minStr, maxStr) {
+  if (!dateStr) return dateStr;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  date.setDate(date.getDate() + deltaDays);
+  const next = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  if (next < minStr) return minStr;
+  if (next > maxStr) return maxStr;
+  return next;
 }
 
 function entryTypeLabel(type) {
@@ -190,6 +211,17 @@ export default function TransactionModal({
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [templates, setTemplates] = useState(() => loadEntryTemplates());
+  const dateInputRef = useRef(null);
+
+  const openDatePicker = useCallback(() => {
+    const input = dateInputRef.current;
+    if (!input) return;
+    if (typeof input.showPicker === 'function') {
+      input.showPicker();
+    } else {
+      input.focus();
+    }
+  }, []);
 
   const yyyy = selectedYear;
   const mm = String(selectedMonth + 1).padStart(2, '0');
@@ -506,12 +538,8 @@ export default function TransactionModal({
             </section>
           )}
 
-          <section
-            className={
-              editingItem ? 'space-y-0' : 'flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-3'
-            }
-          >
-            <section className={editingItem ? 'min-w-0' : 'min-w-0 flex-1'}>
+          <section className={editingItem ? 'space-y-0' : 'space-y-3'}>
+            <section className="min-w-0">
               <label className={FIELD_LABEL}>Amount</label>
               <section className="relative entry-amount-slot">
                 <span className="absolute left-4 top-1/2 z-[1] -translate-y-1/2 text-xl font-extrabold text-textMuted pointer-events-none">
@@ -529,23 +557,55 @@ export default function TransactionModal({
               </section>
             </section>
             {!editingItem && (
-              <section className="min-w-0 sm:w-[10.5rem] sm:shrink-0">
+              <section className="w-full min-w-0">
                 <label className={FIELD_LABEL}>Date</label>
-                <section className="entry-date-slot relative">
-                  <Calendar
-                    size={16}
-                    className="absolute left-3 top-1/2 z-[1] -translate-y-1/2 text-textMuted pointer-events-none"
-                    aria-hidden
-                  />
-                  <input
-                    type="date"
-                    value={dateVal}
-                    min={minDateStr}
-                    max={maxDateStr}
-                    onChange={(e) => setDateVal(e.target.value)}
-                    className="entry-date-input input-field w-full h-11 rounded-xl pl-9 pr-2 text-sm font-semibold"
-                    aria-label="Transaction date"
-                  />
+                <section className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDateVal((prev) => shiftIsoDate(prev, -1, minDateStr, maxDateStr))
+                    }
+                    disabled={!dateVal || dateVal <= minDateStr}
+                    className="shrink-0 flex items-center justify-center w-11 h-11 rounded-xl border border-glassBorder text-textMain active:bg-fill/40 disabled:opacity-35 disabled:pointer-events-none"
+                    aria-label="Previous day"
+                  >
+                    <ChevronLeft size={20} aria-hidden />
+                  </button>
+                  <section className="entry-date-slot relative flex-1 min-w-0">
+                    <input
+                      ref={dateInputRef}
+                      type="date"
+                      value={dateVal}
+                      min={minDateStr}
+                      max={maxDateStr}
+                      onChange={(e) => setDateVal(e.target.value)}
+                      className="entry-date-input-native"
+                      tabIndex={-1}
+                      aria-hidden
+                    />
+                    <button
+                      type="button"
+                      onClick={openDatePicker}
+                      className="entry-date-display input-field w-full h-11 rounded-xl px-3 text-sm font-semibold flex items-center gap-2.5 text-left"
+                      aria-label={`Transaction date, ${formatIsoDateDisplay(dateVal)}`}
+                    >
+                      <Calendar size={16} className="shrink-0 text-textMuted" aria-hidden />
+                      <span className="flex-1 tabular-nums text-textMain">
+                        {formatIsoDateDisplay(dateVal)}
+                      </span>
+                    </button>
+                  </section>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDateVal((prev) => shiftIsoDate(prev, 1, minDateStr, maxDateStr))
+                    }
+                    disabled={!dateVal || dateVal >= maxDateStr}
+                    className="shrink-0 flex items-center justify-center w-11 h-11 rounded-xl border border-glassBorder text-textMain active:bg-fill/40 disabled:opacity-35 disabled:pointer-events-none"
+                    aria-label="Next day"
+                  >
+                    <ChevronRight size={20} aria-hidden />
+                  </button>
                 </section>
               </section>
             )}

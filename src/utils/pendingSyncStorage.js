@@ -64,9 +64,21 @@ export function mergePendingIntoConfigs(configs, pendingOps) {
 }
 
 export const FIRESTORE_WRITE_TIMEOUT_MS = 5000;
+export const INITIAL_LOAD_TIMEOUT_ONLINE_MS = 8000;
+export const INITIAL_LOAD_TIMEOUT_OFFLINE_MS = 2500;
+export const AUTH_LOAD_TIMEOUT_ONLINE_MS = 4000;
+export const AUTH_LOAD_TIMEOUT_OFFLINE_MS = 1500;
 
 export function isOfflineForSync() {
   return typeof navigator !== 'undefined' && !navigator.onLine;
+}
+
+export function getInitialLoadTimeoutMs() {
+  return isOfflineForSync() ? INITIAL_LOAD_TIMEOUT_OFFLINE_MS : INITIAL_LOAD_TIMEOUT_ONLINE_MS;
+}
+
+export function getAuthLoadTimeoutMs() {
+  return isOfflineForSync() ? AUTH_LOAD_TIMEOUT_OFFLINE_MS : AUTH_LOAD_TIMEOUT_ONLINE_MS;
 }
 
 export function shouldQueueWrite(err) {

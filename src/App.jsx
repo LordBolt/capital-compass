@@ -18,6 +18,7 @@ import {
   isRolloverDismissed,
   loadDismissedRollovers,
 } from './utils/rolloverDismiss';
+import { getAuthLoadTimeoutMs } from './utils/pendingSyncStorage';
 import Auth from './Auth';
 import FirebaseSetupScreen from './components/FirebaseSetupScreen';
 import LoadingScreen from './components/LoadingScreen';
@@ -109,11 +110,20 @@ function MainApp() {
       setIsAuthLoading(false);
       return;
     }
-    const unsub = onAuthStateChanged(auth, (currentUser) => {
+    let finished = false;
+    const complete = (currentUser) => {
+      if (finished) return;
+      finished = true;
       setUser(currentUser);
       setIsAuthLoading(false);
-    });
-    return () => unsub();
+    };
+    const unsub = onAuthStateChanged(auth, complete);
+    const timeoutId = setTimeout(() => complete(auth.currentUser), getAuthLoadTimeoutMs());
+    return () => {
+      finished = true;
+      clearTimeout(timeoutId);
+      unsub();
+    };
   }, []);
 
   useEffect(() => {

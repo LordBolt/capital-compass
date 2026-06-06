@@ -236,60 +236,25 @@
   width: 100%;
 }
 
-.entry-date-input {
-  -webkit-appearance: none;
-  appearance: none;
-  background-color: var(--color-input);
-  color: var(--color-text);
-  line-height: 1.25;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.entry-date-input:focus {
-  outline: none;
-  border-color: var(--color-accent);
-}
-
-.light .entry-date-input {
-  color-scheme: light;
-}
-
-.dark .entry-date-input {
-  color-scheme: dark;
-}
-
-/* WebKit / Chromium — keep field surface on-theme (avoids default black) */
-.entry-date-input::-webkit-datetime-edit,
-.entry-date-input::-webkit-datetime-edit-fields-wrapper {
-  padding: 0;
-  margin: 0;
-  color: var(--color-text);
-}
-
-.entry-date-input::-webkit-datetime-edit {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.entry-date-input::-webkit-calendar-picker-indicator {
+/* Native input kept for showPicker() — never shown in the UI */
+.entry-date-input-native {
   position: absolute;
-  right: 0.35rem;
-  top: 50%;
-  transform: translateY(-50%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.entry-date-display {
+  display: flex;
+  align-items: center;
   cursor: pointer;
-  opacity: 0.5;
-  margin: 0;
-  padding: 0.15rem;
-}
-
-.dark .entry-date-input::-webkit-calendar-picker-indicator {
-  filter: invert(1) opacity(0.8);
-}
-
-.light .entry-date-input::-webkit-calendar-picker-indicator {
-  opacity: 0.45;
 }
 
 @media (prefers-reduced-motion: reduce) {
