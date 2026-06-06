@@ -1,5 +1,4 @@
 import { EXPENSE_CATEGORIES } from '../constants';
-import { cleanNum } from '../utils';
 import { calcMonthTotals, sumBy, roundMoney } from './financeMath';
 import { resolveMonthlyConfig } from './monthKeys';
 
