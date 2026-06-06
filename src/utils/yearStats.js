@@ -1,5 +1,5 @@
 import { EXPENSE_CATEGORIES } from '../constants';
-import { calcMonthTotals, sumBy, roundMoney } from './financeMath';
+import { calcMonthTotals, filterMonthExpenses, sumBy, roundMoney } from './financeMath';
 import { resolveMonthlyConfig } from './monthKeys';
 
 export function filterYearExpenses(expenses, year) {
@@ -34,14 +34,12 @@ function cleanConfigIncome(config) {
   return Number.isFinite(n) && n > 0;
 }
 
-/** Spending by budget category for a calendar year (expenses minus refunds). */
-export function calcYearCategoryTotals(expenses, year) {
-  const yearExpenses = filterYearExpenses(expenses, year);
+function categoryTotalsFromExpenses(expenseList) {
   const totals = {};
 
   for (const cat of EXPENSE_CATEGORIES) {
-    const spent = sumBy(yearExpenses, (e) => e.category === cat && e.type === 'expense');
-    const rev = sumBy(yearExpenses, (e) => e.category === cat && e.type === 'reversal');
+    const spent = sumBy(expenseList, (e) => e.category === cat && e.type === 'expense');
+    const rev = sumBy(expenseList, (e) => e.category === cat && e.type === 'reversal');
     totals[cat] = roundMoney(spent - rev);
   }
 
@@ -50,6 +48,16 @@ export function calcYearCategoryTotals(expenses, year) {
   );
 
   return { totals, grand };
+}
+
+/** Spending by budget category for a calendar year (expenses minus refunds). */
+export function calcYearCategoryTotals(expenses, year) {
+  return categoryTotalsFromExpenses(filterYearExpenses(expenses, year));
+}
+
+/** Spending by budget category for one month (expenses minus refunds). */
+export function calcMonthCategoryTotals(expenses, monthIndex, year) {
+  return categoryTotalsFromExpenses(filterMonthExpenses(expenses, monthIndex, year));
 }
 
 /** Best savings month, heaviest spend month, and how many months have data. */

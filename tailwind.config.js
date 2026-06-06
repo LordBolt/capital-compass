@@ -14,7 +14,7 @@ export default {
         textMuted: 'var(--color-text-muted)',
         textSubtle: 'var(--color-text-subtle)',
         accent: 'var(--color-accent)',
-        accentIndigo: 'var(--color-accent)',
+        chartBar: 'var(--color-chart-bar)',
         fill: 'var(--color-fill)',
         inputBg: 'var(--color-input)',
         success: 'var(--color-success)',

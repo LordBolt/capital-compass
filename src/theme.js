@@ -1,6 +1,6 @@
 /**
  * App chrome palette (backgrounds, accent, semantics).
- * Dark mode: "Ember Night" — deep charcoal, coral accent.
+ * Dark mode: deep charcoal, deep cyan accent (distinct from bucket blues).
  * Category/income colors remain in constants.js.
  */
 
@@ -14,7 +14,7 @@ export const darkColors = {
   textMain: '#EEF1F5',
   textMuted: '#9AA3B2',
   textSubtle: '#6B7585',
-  accentIndigo: '#FF8F70',
+  accent: '#3D9599',
   success: '#7DDEA8',
   danger: '#FF4D67',
   dangerBg: 'rgba(255, 77, 103, 0.16)',
@@ -31,7 +31,7 @@ export const lightColors = {
   textMain: '#1A222C',
   textMuted: '#5C6775',
   textSubtle: '#8A939E',
-  accentIndigo: '#2A8574',
+  accent: '#268A78',
   success: '#2A9468',
   danger: '#C44E62',
   dangerBg: 'rgba(196, 78, 98, 0.1)',

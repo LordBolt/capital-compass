@@ -28,17 +28,17 @@ export default function MonthStepper({
             <ChevronLeft size={22} />
           </button>
 
-          <section className="flex flex-col items-center min-w-[9rem]">
+          <section className="flex flex-col items-center w-[11rem] shrink-0">
             <button
               type="button"
               onClick={() => setPickerOpen(true)}
-              className="px-3 py-0.5 text-center rounded-lg active:bg-fill/50 transition-colors"
+              className="month-selector py-1.5 text-center rounded-xl active:opacity-90 transition-opacity"
               aria-label="Choose Month and Year"
             >
-              <p className="text-lg font-semibold text-textMain leading-tight">
+              <p className="text-lg font-semibold text-textMain leading-tight truncate px-1">
                 {MONTH_NAMES[monthIndex]}
               </p>
-              <p className="text-sm text-textMuted">{year}</p>
+              <p className="text-sm text-textMuted tabular-nums">{year}</p>
             </button>
             {!isToday && (
               <button

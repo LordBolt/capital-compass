@@ -6,7 +6,7 @@ export default function LoadingScreen({ message = 'Syncing Vault…' }) {
         alt=""
         width={140}
         height={140}
-        className="w-[140px] h-[140px] object-contain animate-pulse"
+        className="w-[140px] h-[140px] rounded-full object-cover animate-pulse shrink-0"
         decoding="async"
       />
       <p className="text-sm font-semibold text-textMuted tracking-wide">{message}</p>

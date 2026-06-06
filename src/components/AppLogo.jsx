@@ -13,7 +13,7 @@ export default function AppLogo({ size = 'md', className = '' }) {
       alt=""
       width={px}
       height={px}
-      className={`object-contain shrink-0 ${className}`}
+      className={`rounded-full object-cover shrink-0 ${className}`}
       decoding="async"
     />
   );

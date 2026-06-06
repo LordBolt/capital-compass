@@ -3,11 +3,12 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CAT_COLORS, EXPENSE_CATEGORIES, MONTH_NAMES } from '../constants';
 import { fmt } from '../utils';
 import {
+  calcMonthCategoryTotals,
   calcYearCategoryTotals,
   calcYearHighlights,
   calcYearMonthSummaries,
 } from '../utils/yearStats';
-import { useBackAwareClose, useRegisterBackClose } from '../context/BackStackContext';
+import { useRegisterBackClose } from '../context/BackStackContext';
 import ModalShell from './ui/ModalShell';
 
 const SECTION_LABEL = 'text-[11px] font-bold text-textMuted uppercase tracking-wide';
@@ -49,52 +50,101 @@ function HighlightCard({ label, monthName, value, valueClassName, variant = 'neu
   );
 }
 
+function CategoryBreakdown({ totals, grand, currency, mask, nested = false }) {
+  if (grand <= 0) return null;
+
+  return (
+    <section
+      className={`space-y-2.5 ${nested ? 'mt-3 pt-3 border-t border-glassBorder' : ''}`}
+    >
+      {EXPENSE_CATEGORIES.map((cat) => {
+        const spent = totals[cat];
+        if (spent <= 0) return null;
+        const pct = grand > 0 ? (spent / grand) * 100 : 0;
+
+        return (
+          <article key={cat} className="space-y-1">
+            <section className="flex items-center justify-between gap-2 text-sm">
+              <span className="flex items-center gap-2 font-semibold text-textMain">
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: CAT_COLORS[cat] }}
+                  aria-hidden
+                />
+                {cat}
+              </span>
+              <span className="money-display font-semibold text-textMain tabular-nums">
+                {currency}
+                {mask(fmt(spent))}
+                <span className="text-xs font-medium text-textMuted ml-1.5">
+                  {pct.toFixed(0)}%
+                </span>
+              </span>
+            </section>
+            <span className="block h-2 rounded-full bg-fill overflow-hidden" aria-hidden>
+              <span
+                className="block h-full rounded-full"
+                style={{
+                  width: `${Math.max(0, Math.min(100, pct))}%`,
+                  backgroundColor: CAT_COLORS[cat],
+                }}
+              />
+            </span>
+          </article>
+        );
+      })}
+    </section>
+  );
+}
+
 function MonthlySpendChart({
   monthSummaries,
   currency,
   mask,
-  viewYear,
-  selectedMonth,
-  selectedYear,
-  onSelectMonth,
-  onClose,
+  peakMonthIndex,
+  focusedMonthIndex,
+  onFocusMonth,
 }) {
   const maxSpent = Math.max(...monthSummaries.map((m) => m.totalSpent), 1);
 
   return (
     <article className="surface-card p-4">
-      <section className="flex items-end gap-1 h-[7.5rem]" aria-label="Monthly spending chart">
+      <section className="flex gap-1 h-[7.5rem]" aria-label="Monthly spending chart">
         {monthSummaries.map((m) => {
           const heightPct =
             m.totalSpent > 0 ? Math.max(10, (m.totalSpent / maxSpent) * 100) : 0;
-          const isSelected = viewYear === selectedYear && m.monthIndex === selectedMonth;
           const monthLabel = MONTH_NAMES[m.monthIndex];
           const monthNum = monthNumber(m.monthIndex);
+          const hasSpent = m.totalSpent > 0;
+          const hasFocus = focusedMonthIndex !== null;
+          const isFocused = m.monthIndex === focusedMonthIndex;
+          const isPeak =
+            !hasFocus && hasSpent && m.monthIndex === peakMonthIndex;
 
           return (
             <button
               key={m.monthIndex}
               type="button"
-              onClick={() => {
-                onSelectMonth(m.monthIndex, viewYear);
-                onClose();
-              }}
-              className="group flex-1 flex flex-col items-center justify-end gap-1.5 min-w-0 h-full"
+              onClick={() => onFocusMonth(m.monthIndex)}
+              className="group flex-1 flex flex-col items-center min-w-0 h-full gap-1.5"
               aria-label={`${monthLabel}: ${currency}${mask(fmt(m.totalSpent))} spent`}
+              aria-pressed={isFocused}
             >
-              <span
-                className={`w-full max-w-[1.75rem] mx-auto rounded-t-md transition-colors duration-150 ${
-                  isSelected
-                    ? 'bg-accent shadow-[0_0_0_1px_var(--color-accent)]'
-                    : m.totalSpent > 0
-                      ? 'bg-accent/40 group-active:bg-accent/55'
-                      : 'bg-fill'
-                }`}
-                style={{ height: m.totalSpent > 0 ? `${heightPct}%` : '3px' }}
-              />
+              <span className="flex-1 w-full flex items-end justify-center min-h-0">
+                <span
+                  className={`chart-bar ${
+                    isFocused || isPeak
+                      ? 'chart-bar--selected'
+                      : hasSpent
+                        ? 'chart-bar--filled'
+                        : 'chart-bar--empty'
+                  }`}
+                  style={{ height: hasSpent ? `${heightPct}%` : '3px' }}
+                />
+              </span>
               <span
                 className={`text-[10px] font-bold tabular-nums leading-none ${
-                  isSelected ? 'text-accent' : 'text-textMuted'
+                  isFocused || isPeak ? 'text-accent' : 'text-textMuted'
                 }`}
               >
                 {monthNum}
@@ -113,17 +163,23 @@ export default function YearInsightsModal({
   vault,
   selectedMonth,
   selectedYear,
-  onSelectMonth,
   mask,
 }) {
   const [viewYear, setViewYear] = useState(selectedYear);
+  const [focusedMonthIndex, setFocusedMonthIndex] = useState(null);
 
-  const close = useBackAwareClose(onClose);
   useRegisterBackClose(isOpen, onClose);
 
   useEffect(() => {
-    if (isOpen) setViewYear(selectedYear);
-  }, [isOpen, selectedYear]);
+    if (isOpen) {
+      setViewYear(selectedYear);
+      setFocusedMonthIndex(selectedMonth);
+    }
+  }, [isOpen, selectedYear, selectedMonth]);
+
+  useEffect(() => {
+    setFocusedMonthIndex(null);
+  }, [viewYear]);
 
   const monthSummaries = useMemo(
     () => calcYearMonthSummaries(vault.expenses, vault.monthlyConfigs, viewYear),
@@ -137,18 +193,29 @@ export default function YearInsightsModal({
 
   const highlights = useMemo(() => calcYearHighlights(monthSummaries), [monthSummaries]);
 
+  const focusedMonthCategories = useMemo(() => {
+    if (focusedMonthIndex === null) return null;
+    return calcMonthCategoryTotals(vault.expenses, focusedMonthIndex, viewYear);
+  }, [vault.expenses, focusedMonthIndex, viewYear]);
+
   if (!isOpen) return null;
 
   const yearNet = monthSummaries.reduce((s, m) => s + m.netSavings, 0);
   const yearSpent = monthSummaries.reduce((s, m) => s + m.totalSpent, 0);
   const hasAnyData = highlights.activeCount > 0;
+  const peakMonthIndex =
+    highlights.heaviest && highlights.heaviest.totalSpent > 0
+      ? highlights.heaviest.monthIndex
+      : null;
+  const focusedMonth =
+    focusedMonthIndex !== null ? monthSummaries[focusedMonthIndex] : null;
 
   return (
     <ModalShell
       isOpen={isOpen}
       onClose={onClose}
       title="Year Insights"
-      subtitle="Tap a bar to open that month"
+      subtitle="Tap a month for details"
       size="lg"
     >
       <section className="space-y-5">
@@ -198,47 +265,14 @@ export default function YearInsightsModal({
                 Spending by bucket across {viewYear}
               </p>
             </section>
-            <section className="space-y-2.5">
-              {EXPENSE_CATEGORIES.map((cat) => {
-                const spent = categoryYear.totals[cat];
-                if (spent <= 0) return null;
-                const pct = categoryYear.grand > 0 ? (spent / categoryYear.grand) * 100 : 0;
-
-                return (
-                  <article key={cat} className="space-y-1">
-                    <section className="flex items-center justify-between gap-2 text-sm">
-                      <span className="flex items-center gap-2 font-semibold text-textMain">
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: CAT_COLORS[cat] }}
-                          aria-hidden
-                        />
-                        {cat}
-                      </span>
-                      <span className="money-display font-semibold text-textMain tabular-nums">
-                        {vault.currency}
-                        {mask(fmt(spent))}
-                        <span className="text-xs font-medium text-textMuted ml-1.5">
-                          {pct.toFixed(0)}%
-                        </span>
-                      </span>
-                    </section>
-                    <span
-                      className="block h-2 rounded-full bg-fill overflow-hidden"
-                      aria-hidden
-                    >
-                      <span
-                        className="block h-full rounded-full"
-                        style={{
-                          width: `${Math.max(0, Math.min(100, pct))}%`,
-                          backgroundColor: CAT_COLORS[cat],
-                        }}
-                      />
-                    </span>
-                  </article>
-                );
-              })}
-            </section>
+            <article className="surface-card p-4">
+              <CategoryBreakdown
+                totals={categoryYear.totals}
+                grand={categoryYear.grand}
+                currency={vault.currency}
+                mask={mask}
+              />
+            </article>
           </section>
         )}
 
@@ -249,12 +283,41 @@ export default function YearInsightsModal({
               monthSummaries={monthSummaries}
               currency={vault.currency}
               mask={mask}
-              viewYear={viewYear}
-              selectedMonth={selectedMonth}
-              selectedYear={selectedYear}
-              onSelectMonth={onSelectMonth}
-              onClose={close}
+              peakMonthIndex={peakMonthIndex}
+              focusedMonthIndex={focusedMonthIndex}
+              onFocusMonth={setFocusedMonthIndex}
             />
+            {focusedMonth && (
+              <article className="surface-card p-3.5">
+                <p className="text-sm font-semibold text-textMain">
+                  {MONTH_NAMES[focusedMonth.monthIndex]} {viewYear}
+                </p>
+                <section className="mt-2 grid grid-cols-2 gap-3 text-sm">
+                  <section>
+                    <p className="money-caption text-textMuted">Spent</p>
+                    <p className="money-row text-textMain mt-0.5">
+                      {vault.currency}
+                      {mask(fmt(focusedMonth.totalSpent))}
+                    </p>
+                  </section>
+                  <section>
+                    <p className="money-caption text-textMuted">Left</p>
+                    <p className={`money-row mt-0.5 ${netSavingsClass(focusedMonth.netSavings)}`}>
+                      {formatNetLine(vault.currency, mask, focusedMonth.netSavings)}
+                    </p>
+                  </section>
+                </section>
+                {focusedMonthCategories && (
+                  <CategoryBreakdown
+                    nested
+                    totals={focusedMonthCategories.totals}
+                    grand={focusedMonthCategories.grand}
+                    currency={vault.currency}
+                    mask={mask}
+                  />
+                )}
+              </article>
+            )}
           </section>
         )}
 

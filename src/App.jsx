@@ -460,7 +460,6 @@ function MainApp() {
         vault={vault}
         selectedMonth={selectedMonth}
         selectedYear={selectedYear}
-        onSelectMonth={jumpToMonth}
         mask={mask}
       />
 

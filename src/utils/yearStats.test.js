@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  calcMonthCategoryTotals,
   calcYearCategoryTotals,
   calcYearHighlights,
   calcYearMonthSummaries,
@@ -17,6 +18,20 @@ describe('calcYearCategoryTotals', () => {
     expect(totals.Fixed).toBe(1000);
     expect(totals.Lifestyle).toBe(400);
     expect(grand).toBe(1400);
+  });
+});
+
+describe('calcMonthCategoryTotals', () => {
+  it('sums spending by category for one month', () => {
+    const expenses = [
+      { year: 2026, month: 0, type: 'expense', category: 'Fixed', amount: '1000' },
+      { year: 2026, month: 0, type: 'expense', category: 'Survival', amount: '200' },
+      { year: 2026, month: 1, type: 'expense', category: 'Fixed', amount: '500' },
+    ];
+    const { totals, grand } = calcMonthCategoryTotals(expenses, 0, 2026);
+    expect(totals.Fixed).toBe(1000);
+    expect(totals.Survival).toBe(200);
+    expect(grand).toBe(1200);
   });
 });
 
