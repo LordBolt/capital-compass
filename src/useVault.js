@@ -374,7 +374,6 @@ export function useVault(user) {
     updateTransaction,
     deleteTransaction,
     saveMonthlyConfig,
-    deleteMonthlyConfig,
     clearMonthlyConfig,
     clearMonthTransactions,
     migrateData,

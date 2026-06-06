@@ -25,12 +25,12 @@ export default function MoneyHero({
   return (
     <article className="surface-card overflow-hidden w-full">
       <section className="px-4 pt-4 pb-3 text-center">
-        <p className="text-xs text-textMuted mb-2">{monthLabel}</p>
-        <p className="text-[13px] text-textMuted">
+        <p className="money-caption text-textMuted mb-2">{monthLabel}</p>
+        <p className="money-caption text-textMuted">
           {isNegative ? 'Overspent' : 'Left This Month'}
         </p>
         <p
-          className={`money-display mt-0.5 text-[2rem] sm:text-[2.25rem] font-semibold leading-tight tracking-tight ${balanceClass}`}
+          className={`money-hero mt-0.5 ${balanceClass}`}
         >
           {currency}
           {mask(fmt(netSavings))}
@@ -46,7 +46,7 @@ export default function MoneyHero({
                 style={{ width: `${barPct}%` }}
               />
             </span>
-            <p className="text-[11px] text-textSubtle mt-1.5 tabular-nums">
+            <p className="money-caption text-textSubtle mt-1.5 tabular-nums">
               {fmt(spendRatio)}% of income spent
             </p>
           </section>
@@ -55,15 +55,15 @@ export default function MoneyHero({
 
       <section className="grid grid-cols-2 border-t border-glassBorder">
         <section className="px-3 py-3 text-center border-r border-glassBorder">
-          <p className="text-[11px] text-textMuted mb-0.5">In</p>
-          <p className="money-display text-base font-semibold text-success">
+          <p className="money-caption text-textMuted mb-0.5">In</p>
+          <p className="money-row text-success">
             {currency}
             {mask(fmt(totalInflow))}
           </p>
         </section>
         <section className="px-3 py-3 text-center">
-          <p className="text-[11px] text-textMuted mb-0.5">Out</p>
-          <p className="money-display text-base font-semibold text-textMain">
+          <p className="money-caption text-textMuted mb-0.5">Out</p>
+          <p className="money-row text-textMain">
             {currency}
             {mask(fmt(totalSpent))}
           </p>

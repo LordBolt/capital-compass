@@ -4,14 +4,14 @@ import { CAT_COLORS, EXPENSE_CATEGORIES, MONTH_NAMES } from '../constants';
 import { fmt } from '../utils';
 import {
   calcYearCategoryTotals,
-  calcYearFundingCoverage,
   calcYearHighlights,
   calcYearMonthSummaries,
 } from '../utils/yearStats';
-import { useRegisterBackClose } from '../context/BackStackContext';
+import { useBackAwareClose, useRegisterBackClose } from '../context/BackStackContext';
 import ModalShell from './ui/ModalShell';
 
 const SECTION_LABEL = 'text-[11px] font-bold text-textMuted uppercase tracking-wide';
+const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 
 function netSavingsClass(net) {
   if (net > 0) return 'text-success';
@@ -25,15 +25,79 @@ function formatNetLine(currency, mask, net) {
   return `${prefix}${currency}${amount}`;
 }
 
-function HighlightCard({ label, monthName, value, valueClassName }) {
+function HighlightCard({ label, monthName, value, valueClassName, variant = 'neutral' }) {
+  const variantClass =
+    variant === 'positive'
+      ? 'insight-highlight--positive'
+      : variant === 'spent'
+        ? 'insight-highlight--spent'
+        : '';
+
   return (
-    <article className="surface-card p-3.5 min-h-[5.25rem] flex flex-col">
+    <article className={`surface-card insight-highlight ${variantClass} p-3.5 min-h-[5.25rem] flex flex-col`}>
       <p className="text-xs font-bold text-textMuted uppercase tracking-wide">{label}</p>
       <section className="mt-auto pt-3 flex items-end justify-between gap-3 w-full">
         <p className="text-sm font-semibold text-textMain">{monthName}</p>
         <p className={`money-display text-base font-semibold tabular-nums text-right shrink-0 ${valueClassName}`}>
           {value}
         </p>
+      </section>
+    </article>
+  );
+}
+
+function MonthlySpendChart({
+  monthSummaries,
+  currency,
+  mask,
+  viewYear,
+  selectedMonth,
+  selectedYear,
+  onSelectMonth,
+  onClose,
+}) {
+  const maxSpent = Math.max(...monthSummaries.map((m) => m.totalSpent), 1);
+
+  return (
+    <article className="surface-card p-4">
+      <section className="flex items-end gap-1 h-[7.5rem]" aria-label="Monthly spending chart">
+        {monthSummaries.map((m) => {
+          const heightPct =
+            m.totalSpent > 0 ? Math.max(10, (m.totalSpent / maxSpent) * 100) : 0;
+          const isSelected = viewYear === selectedYear && m.monthIndex === selectedMonth;
+          const monthLabel = MONTH_NAMES[m.monthIndex];
+
+          return (
+            <button
+              key={m.monthIndex}
+              type="button"
+              onClick={() => {
+                onSelectMonth(m.monthIndex, viewYear);
+                onClose();
+              }}
+              className="group flex-1 flex flex-col items-center justify-end gap-1.5 min-w-0 h-full"
+              aria-label={`${monthLabel}: ${currency}${mask(fmt(m.totalSpent))} spent`}
+            >
+              <span
+                className={`w-full max-w-[1.75rem] mx-auto rounded-t-md transition-all ${
+                  isSelected
+                    ? 'bg-accent shadow-[0_0_0_1px_var(--color-accent)]'
+                    : m.totalSpent > 0
+                      ? 'bg-accent/40 group-active:bg-accent/55'
+                      : 'bg-fill'
+                }`}
+                style={{ height: m.totalSpent > 0 ? `${heightPct}%` : '3px' }}
+              />
+              <span
+                className={`text-[10px] font-bold leading-none ${
+                  isSelected ? 'text-accent' : 'text-textMuted'
+                }`}
+              >
+                {MONTH_INITIALS[m.monthIndex]}
+              </span>
+            </button>
+          );
+        })}
       </section>
     </article>
   );
@@ -50,6 +114,7 @@ export default function YearInsightsModal({
 }) {
   const [viewYear, setViewYear] = useState(selectedYear);
 
+  const close = useBackAwareClose(onClose);
   useRegisterBackClose(isOpen, onClose);
 
   useEffect(() => {
@@ -67,23 +132,22 @@ export default function YearInsightsModal({
   );
 
   const highlights = useMemo(() => calcYearHighlights(monthSummaries), [monthSummaries]);
-  const fundingCoverage = useMemo(
-    () => calcYearFundingCoverage(vault.expenses, vault.monthlyConfigs, viewYear),
-    [vault.expenses, vault.monthlyConfigs, viewYear],
-  );
 
   if (!isOpen) return null;
 
   const yearNet = monthSummaries.reduce((s, m) => s + m.netSavings, 0);
   const yearSpent = monthSummaries.reduce((s, m) => s + m.totalSpent, 0);
   const hasAnyData = highlights.activeCount > 0;
+  const heaviestMonth = highlights.heaviest
+    ? monthSummaries[highlights.heaviest.monthIndex]
+    : null;
 
   return (
     <ModalShell
       isOpen={isOpen}
       onClose={onClose}
       title="Year Insights"
-      subtitle="Tap a month to open it"
+      subtitle="Tap a bar to open that month"
       size="lg"
     >
       <section className="space-y-5">
@@ -107,35 +171,17 @@ export default function YearInsightsModal({
           </button>
         </section>
 
-        <section className="grid grid-cols-2 gap-3">
-          <article className="surface-card p-4">
-            <p className={SECTION_LABEL}>Year Net</p>
-            <p className={`money-display text-xl font-semibold mt-1 ${netSavingsClass(yearNet)}`}>
-              {vault.currency}
-              {mask(fmt(yearNet))}
-            </p>
-          </article>
-          <article className="surface-card p-4">
-            <p className={SECTION_LABEL}>Year Spent</p>
-            <p className="money-display text-xl font-semibold mt-1 text-textMain">
-              {vault.currency}
-              {mask(fmt(yearSpent))}
-            </p>
-          </article>
-        </section>
-        {fundingCoverage.plannedTotal > 0 && (
-          <article className="surface-card p-4">
-            <p className={SECTION_LABEL}>Cash-Backed Budgets</p>
-            <p className="money-display text-sm font-semibold mt-1 text-textMain">
-              {vault.currency}
-              {mask(fmt(fundingCoverage.fundableTotal))} of {vault.currency}
-              {mask(fmt(fundingCoverage.plannedTotal))}
-            </p>
-            <p className="text-xs text-textMuted mt-1">
-              {fundingCoverage.coveragePct}% of yearly planned budgets were cash-backed.
-            </p>
-          </article>
-        )}
+        <article className="surface-card p-4">
+          <p className={SECTION_LABEL}>Year Spent</p>
+          <p className="money-display text-2xl font-semibold mt-1 text-textMain">
+            {vault.currency}
+            {mask(fmt(yearSpent))}
+          </p>
+          <p className={`money-caption mt-2 tabular-nums ${netSavingsClass(yearNet)}`}>
+            {yearNet >= 0 ? 'Left' : 'Short'} {vault.currency}
+            {mask(fmt(Math.abs(yearNet)))} for the year
+          </p>
+        </article>
 
         {!hasAnyData && (
           <p className="text-sm text-textMuted text-center py-2">
@@ -143,36 +189,14 @@ export default function YearInsightsModal({
           </p>
         )}
 
-        {highlights.activeCount > 0 && (
-          <section className="space-y-2">
-            <p className={SECTION_LABEL}>Highlights</p>
-            <section className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {highlights.best && (
-                <HighlightCard
-                  label="Best Savings"
-                  monthName={MONTH_NAMES[highlights.best.monthIndex]}
-                  value={formatNetLine(vault.currency, mask, highlights.best.netSavings)}
-                  valueClassName={netSavingsClass(highlights.best.netSavings)}
-                />
-              )}
-              {highlights.heaviest && highlights.heaviest.totalSpent > 0 && (
-                <HighlightCard
-                  label="Most Spent"
-                  monthName={MONTH_NAMES[highlights.heaviest.monthIndex]}
-                  value={`${vault.currency}${mask(fmt(highlights.heaviest.totalSpent))}`}
-                  valueClassName="text-textMain"
-                />
-              )}
-            </section>
-            <p className="text-xs text-textMuted">
-              {highlights.activeCount} of 12 months with data
-            </p>
-          </section>
-        )}
-
         {categoryYear.grand > 0 && (
           <section className="space-y-3">
-            <p className={SECTION_LABEL}>Where It Went</p>
+            <section>
+              <p className={SECTION_LABEL}>Where It Went</p>
+              <p className="text-xs text-textMuted mt-0.5">
+                Spending by bucket across {viewYear}
+              </p>
+            </section>
             <section className="space-y-2.5">
               {EXPENSE_CATEGORIES.map((cat) => {
                 const spent = categoryYear.totals[cat];
@@ -182,7 +206,14 @@ export default function YearInsightsModal({
                 return (
                   <article key={cat} className="space-y-1">
                     <section className="flex items-center justify-between gap-2 text-sm">
-                      <span className="font-semibold text-textMain">{cat}</span>
+                      <span className="flex items-center gap-2 font-semibold text-textMain">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: CAT_COLORS[cat] }}
+                          aria-hidden
+                        />
+                        {cat}
+                      </span>
                       <span className="money-display font-semibold text-textMain tabular-nums">
                         {vault.currency}
                         {mask(fmt(spent))}
@@ -192,7 +223,7 @@ export default function YearInsightsModal({
                       </span>
                     </section>
                     <span
-                      className="block h-1.5 rounded-full bg-fill overflow-hidden"
+                      className="block h-2 rounded-full bg-fill overflow-hidden"
                       aria-hidden
                     >
                       <span
@@ -210,38 +241,58 @@ export default function YearInsightsModal({
           </section>
         )}
 
-        <section className="space-y-2">
-          <p className={SECTION_LABEL}>Months</p>
-          <section className="grid grid-cols-3 gap-2">
-            {monthSummaries.map((m) => {
-              const isSelected =
-                viewYear === selectedYear && m.monthIndex === selectedMonth;
-
-              return (
-                <button
-                  key={m.monthIndex}
-                  type="button"
-                  onClick={() => {
-                    onSelectMonth(m.monthIndex, viewYear);
-                    onClose();
-                  }}
-                  className={`surface-card px-3 py-2.5 text-left transition-all active:scale-[0.98] ${
-                    isSelected ? 'ring-2 ring-accent' : ''
-                  } ${!m.hasData ? 'opacity-50' : ''}`}
-                >
-                  <p className="text-[11px] font-bold text-textMuted">
-                    {MONTH_NAMES[m.monthIndex].slice(0, 3)}
-                  </p>
-                  <p
-                    className={`money-display text-xs font-semibold mt-1 truncate ${netSavingsClass(m.netSavings)}`}
-                  >
-                    {m.hasData ? formatNetLine(vault.currency, mask, m.netSavings) : '—'}
-                  </p>
-                </button>
-              );
-            })}
+        {hasAnyData && (
+          <section className="space-y-2">
+            <section>
+              <p className={SECTION_LABEL}>Monthly Spend</p>
+              {heaviestMonth && highlights.heaviest.totalSpent > 0 && (
+                <p className="text-xs text-textMuted mt-0.5">
+                  Peak: {MONTH_NAMES[heaviestMonth.monthIndex]} · {vault.currency}
+                  {mask(fmt(heaviestMonth.totalSpent))}
+                </p>
+              )}
+            </section>
+            <MonthlySpendChart
+              monthSummaries={monthSummaries}
+              currency={vault.currency}
+              mask={mask}
+              viewYear={viewYear}
+              selectedMonth={selectedMonth}
+              selectedYear={selectedYear}
+              onSelectMonth={onSelectMonth}
+              onClose={close}
+            />
           </section>
-        </section>
+        )}
+
+        {highlights.activeCount > 0 && (
+          <section className="space-y-2">
+            <p className={SECTION_LABEL}>Highlights</p>
+            <section className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {highlights.best && (
+                <HighlightCard
+                  label="Best Savings"
+                  variant="positive"
+                  monthName={MONTH_NAMES[highlights.best.monthIndex]}
+                  value={formatNetLine(vault.currency, mask, highlights.best.netSavings)}
+                  valueClassName={netSavingsClass(highlights.best.netSavings)}
+                />
+              )}
+              {highlights.heaviest && highlights.heaviest.totalSpent > 0 && (
+                <HighlightCard
+                  label="Most Spent"
+                  variant="spent"
+                  monthName={MONTH_NAMES[highlights.heaviest.monthIndex]}
+                  value={`${vault.currency}${mask(fmt(highlights.heaviest.totalSpent))}`}
+                  valueClassName="text-textMain"
+                />
+              )}
+            </section>
+            <p className="text-xs text-textMuted">
+              {highlights.activeCount} of 12 months with data
+            </p>
+          </section>
+        )}
       </section>
     </ModalShell>
   );

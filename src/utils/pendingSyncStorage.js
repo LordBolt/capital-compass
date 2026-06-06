@@ -31,11 +31,6 @@ export function removePendingOp(uid, queueId) {
   return ops;
 }
 
-export function clearPendingOps(uid) {
-  if (!uid) return;
-  localStorage.removeItem(storageKey(uid));
-}
-
 /** Apply queued writes on top of live Firestore data for display. */
 export function mergePendingIntoExpenses(expenses, pendingOps) {
   const map = new Map((expenses ?? []).map((e) => [String(e.id), e]));

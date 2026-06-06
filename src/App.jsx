@@ -10,7 +10,13 @@ import { usePrivateMode } from './hooks/usePrivateMode';
 import { ToastProvider, useToast } from './context/ToastContext';
 import { BackStackProvider, useRegisterBackClose } from './context/BackStackContext';
 import { fmt } from './utils';
-import { MONTH_NAMES, MONTH_NAMES_UPPER, DEFAULT_PAYMENT_METHOD } from './constants';
+import {
+  MONTH_NAMES,
+  MONTH_NAMES_UPPER,
+  DEFAULT_PAYMENT_METHOD,
+  OFFLINE_SAVED_MSG,
+} from './constants';
+import { APP_VIEW_IDS } from './navViews';
 import { rolloverTransactionId } from './utils/monthKeys';
 import { filterAndGroupLedger } from './utils/ledgerFilter';
 import {
@@ -25,19 +31,16 @@ import LoadingScreen from './components/LoadingScreen';
 import AppHeader from './components/AppHeader';
 import MonthStepper from './components/MonthStepper';
 import SyncStatusLine from './components/SyncStatusLine';
-import DashboardPanel from './components/DashboardPanel';
+import TodayPanel from './components/TodayPanel';
 import LedgerPanel from './components/LedgerPanel';
 import BottomNav from './components/BottomNav';
 import DesktopNav from './components/DesktopNav';
-import OfflineBanner from './components/OfflineBanner';
-import SyncErrorBanner from './components/SyncErrorBanner';
 import ConfirmDialog from './components/ConfirmDialog';
 import VaultModal from './VaultModal';
 import TransactionModal from './TransactionModal';
 import MonthlyConfigModal from './MonthlyConfigModal';
 import SettleModal from './SettleModal';
 import PwaPrompts from './components/PwaPrompts';
-import PendingSyncBanner from './components/PendingSyncBanner';
 import FloatingAddButton from './components/FloatingAddButton';
 import YearInsightsModal from './components/YearInsightsModal';
 
@@ -65,6 +68,7 @@ function MainApp() {
   const [showVault, setShowVault] = useState(false);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [seedTemplate, setSeedTemplate] = useState(null);
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [showSettleModal, setShowSettleModal] = useState(false);
   const [showYearInsights, setShowYearInsights] = useState(false);
@@ -81,7 +85,12 @@ function MainApp() {
   const [touchSwipeEnabled, setTouchSwipeEnabled] = useState(false);
   const [dismissedRollovers, setDismissedRollovers] = useState(() => loadDismissedRollovers());
 
+  const todayDate = useMemo(() => new Date(), []);
+  const todayMonth = todayDate.getMonth();
+  const todayYear = todayDate.getFullYear();
+
   const finance = useMonthFinance(vault, selectedMonth, selectedYear);
+
   const mask = useCallback((val) => (isPrivate ? '••••' : val), [isPrivate]);
   const monthLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
 
@@ -151,15 +160,23 @@ function MainApp() {
   }, [selectedMonth, selectedYear]);
 
   const onSwipeLeft = useCallback(() => {
-    setActiveView((view) => (view === 'home' ? 'ledger' : view));
+    setActiveView((view) => {
+      const idx = APP_VIEW_IDS.indexOf(view);
+      if (idx === -1 || idx >= APP_VIEW_IDS.length - 1) return view;
+      return APP_VIEW_IDS[idx + 1];
+    });
   }, []);
 
   const onSwipeRight = useCallback(() => {
-    setActiveView((view) => (view === 'ledger' ? 'home' : view));
+    setActiveView((view) => {
+      const idx = APP_VIEW_IDS.indexOf(view);
+      if (idx <= 0) return view;
+      return APP_VIEW_IDS[idx - 1];
+    });
   }, []);
 
   const swipeHandlers = useHorizontalSwipe({
-    enabled: touchSwipeEnabled,
+    enabled: touchSwipeEnabled && APP_VIEW_IDS.includes(activeView),
     onSwipeLeft,
     onSwipeRight,
   });
@@ -191,12 +208,14 @@ function MainApp() {
   const jumpToMonth = (monthIndex, yr) => {
     setSelectedMonth(monthIndex);
     setSelectedYear(yr);
+    setActiveView('home');
   };
 
-  const openNewEntry = () => {
+  const openNewEntry = useCallback((template) => {
     setEditingItem(null);
+    setSeedTemplate(template || null);
     setShowTransactionModal(true);
-  };
+  }, []);
 
   const applyCategoryFilter = useCallback((category) => {
     setLedgerFilter({ category });
@@ -210,6 +229,7 @@ function MainApp() {
   const closeTransactionModal = useCallback(() => {
     setShowTransactionModal(false);
     setEditingItem(null);
+    setSeedTemplate(null);
   }, []);
 
   const closeVault = useCallback(() => setShowVault(false), []);
@@ -236,7 +256,7 @@ function MainApp() {
       notify('Some changes could not sync yet', 'error');
     }
     if (synced === 0 && failed === 0 && vault.pendingCount > 0) {
-      notify('Still offline — try again when connected', 'error');
+      notify('Still offline. Try again when connected.', 'error');
     }
   }, [vault, notify]);
 
@@ -250,9 +270,7 @@ function MainApp() {
       const { deleted } = await vault.clearMonthTransactions(selectedMonth, selectedYear);
       setLedgerSearch('');
       setLedgerFilter(null);
-      notify(
-        deleted === 1 ? '1 entry removed' : `${deleted} entries removed`,
-      );
+      notify(deleted === 1 ? '1 entry removed' : `${deleted} entries removed`);
     } catch (err) {
       notify(err.message || 'Could not clear ledger', 'error');
       throw err;
@@ -281,7 +299,7 @@ function MainApp() {
       });
       notify(
         result?.queued
-          ? 'Saved offline — will sync when you are back online'
+          ? OFFLINE_SAVED_MSG
           : 'Balance moved to this month',
       );
     } catch (err) {
@@ -291,7 +309,13 @@ function MainApp() {
   };
 
   const showFab =
-    !showTransactionModal && !showVault && !showConfigModal && !showSettleModal;
+    !showTransactionModal &&
+    !showVault &&
+    !showConfigModal &&
+    !showSettleModal;
+
+  const entryMonth = selectedMonth;
+  const entryYear = selectedYear;
 
   if (isAuthLoading) return <LoadingScreen message="Loading…" />;
   if (!user) return <Auth />;
@@ -299,21 +323,13 @@ function MainApp() {
 
   return (
     <section className="min-h-screen bg-bgDeep text-textMain font-sans">
-      {!isOnline && <OfflineBanner />}
-      <PendingSyncBanner
-        count={vault.pendingCount}
-        onRetry={handleRetrySync}
-        isRetrying={vault.isSyncingPending}
-      />
-      <SyncErrorBanner message={vault.syncError} />
-
       <AppHeader
         isPrivate={isPrivate}
         onTogglePrivate={togglePrivate}
         isDark={isDark}
         onToggleTheme={toggleTheme}
         onOpenVault={() => setShowVault(true)}
-        onNewEntry={showFab ? openNewEntry : undefined}
+        onNewEntry={showFab ? () => openNewEntry() : undefined}
       />
 
       <MonthStepper
@@ -324,10 +340,12 @@ function MainApp() {
         onJumpToday={jumpToToday}
         onJumpToMonth={jumpToMonth}
       />
+
       <SyncStatusLine
         lastSyncAt={vault.lastSyncAt}
         pendingCount={vault.pendingCount}
         isOnline={isOnline}
+        syncError={vault.syncError}
         onSync={handleRetrySync}
         isSyncing={vault.isSyncingPending}
       />
@@ -337,52 +355,61 @@ function MainApp() {
 
         <div
           key={`${activeView}-${selectedMonth}-${selectedYear}`}
-          className="animate-fade-up touch-pan-y min-h-[50vh]"
+          className="touch-pan-y min-h-[50vh] animate-fade-in"
           {...swipeHandlers}
         >
-          {activeView === 'home' ? (
-            <DashboardPanel
-              finance={finance}
-              vault={vault}
-              mask={mask}
-              isPrivate={isPrivate}
-              monthIndex={selectedMonth}
-              year={selectedYear}
-              rolloverDismissed={rolloverBannerDismissed}
-              onDismissRollover={handleDismissRollover}
-              onOpenConfig={() => setShowConfigModal(true)}
-              onOpenSettle={() => setShowSettleModal(true)}
-              onRollover={() => setRolloverConfirm(true)}
-              onOpenLedger={() => setActiveView('ledger')}
-              onOpenYearInsights={() => setShowYearInsights(true)}
-              onCategoryFilter={applyCategoryFilter}
-            />
-          ) : (
-            <LedgerPanel
-              groupedLedger={filteredLedger.groups}
-              entryCount={filteredLedger.sorted.length}
-              totalCount={finance.sortedExpenses.length}
-              currency={vault.currency}
-              mask={mask}
-              monthLabel={monthLabel}
-              searchQuery={ledgerSearch}
-              onSearchChange={setLedgerSearch}
-              ledgerFilter={ledgerFilter}
-              onClearFilter={clearLedgerFilter}
-              onResetMonth={() => setLedgerResetConfirm(true)}
-              onEdit={(item) => {
-                setEditingItem(item);
-                setShowTransactionModal(true);
-              }}
-            />
-          )}
-        </div>
+            {activeView === 'home' && (
+              <TodayPanel
+                finance={finance}
+                vault={vault}
+                mask={mask}
+                isPrivate={isPrivate}
+                monthIndex={selectedMonth}
+                year={selectedYear}
+                isCurrentMonth={selectedMonth === todayMonth && selectedYear === todayYear}
+                rolloverDismissed={rolloverBannerDismissed}
+                onDismissRollover={handleDismissRollover}
+                onCategoryFilter={applyCategoryFilter}
+                onEditEntry={(item) => {
+                  setEditingItem(item);
+                  setSeedTemplate(null);
+                  setShowTransactionModal(true);
+                }}
+                onQuickAdd={openNewEntry}
+                onOpenConfig={() => setShowConfigModal(true)}
+                onOpenSettle={() => setShowSettleModal(true)}
+                onRollover={() => setRolloverConfirm(true)}
+                onOpenYearInsights={() => setShowYearInsights(true)}
+              />
+            )}
+
+            {activeView === 'ledger' && (
+              <LedgerPanel
+                groupedLedger={filteredLedger.groups}
+                entryCount={filteredLedger.sorted.length}
+                totalCount={finance.sortedExpenses.length}
+                currency={vault.currency}
+                mask={mask}
+                monthLabel={monthLabel}
+                searchQuery={ledgerSearch}
+                onSearchChange={setLedgerSearch}
+                ledgerFilter={ledgerFilter}
+                onClearFilter={clearLedgerFilter}
+                onResetMonth={() => setLedgerResetConfirm(true)}
+                onEdit={(item) => {
+                  setEditingItem(item);
+                  setSeedTemplate(null);
+                  setShowTransactionModal(true);
+                }}
+              />
+            )}
+          </div>
       </main>
 
       <PwaPrompts />
       <BottomNav active={activeView} onChange={setActiveView} />
 
-      {showFab && <FloatingAddButton onClick={openNewEntry} />}
+      {showFab && <FloatingAddButton onClick={() => openNewEntry()} />}
 
       <VaultModal
         vault={vault}
@@ -399,8 +426,9 @@ function MainApp() {
         isOpen={showTransactionModal}
         onClose={closeTransactionModal}
         editingItem={editingItem}
-        selectedMonth={selectedMonth}
-        selectedYear={selectedYear}
+        seedTemplate={seedTemplate}
+        selectedMonth={entryMonth}
+        selectedYear={entryYear}
         onSuccess={notify}
         onError={(msg) => notify(msg, 'error')}
       />
@@ -442,7 +470,7 @@ function MainApp() {
         onConfirm={executeRollover}
         title="Move last month's balance?"
         message={`Add ${vault.currency}${fmt(finance.prevNetSavings)} actual surplus from ${MONTH_NAMES[finance.prevMonth]} as income for ${MONTH_NAMES[selectedMonth]}.`}
-        confirmLabel="Move balance"
+        confirmLabel="Move Balance"
       />
       <ConfirmDialog
         isOpen={ledgerResetConfirm}
@@ -450,7 +478,7 @@ function MainApp() {
         onConfirm={executeClearMonthLedger}
         title="Clear this month's ledger?"
         message={`Permanently delete all ${finance.sortedExpenses.length} entries for ${monthLabel}. Month setup (income and budgets) is not affected.`}
-        confirmLabel="Clear ledger"
+        confirmLabel="Clear Ledger"
         danger
       />
     </section>

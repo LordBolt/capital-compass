@@ -1,6 +1,6 @@
 import { EXPENSE_CATEGORIES } from '../constants';
 import { cleanNum } from '../utils';
-import { calcMonthTotals, calcTotalAllocated, sumBy, roundMoney } from './financeMath';
+import { calcMonthTotals, sumBy, roundMoney } from './financeMath';
 import { resolveMonthlyConfig } from './monthKeys';
 
 export function filterYearExpenses(expenses, year) {
@@ -76,22 +76,3 @@ export function calcYearHighlights(monthSummaries) {
   };
 }
 
-/** Planned yearly budgets vs cash-backed capacity from monthly net savings. */
-export function calcYearFundingCoverage(expenses, monthlyConfigs, year) {
-  let planned = 0;
-  let fundable = 0;
-
-  for (let monthIndex = 0; monthIndex < 12; monthIndex += 1) {
-    const { config } = resolveMonthlyConfig(monthlyConfigs, year, monthIndex);
-    const totals = calcMonthTotals(expenses, monthIndex, year, config?.income || '0');
-    const monthPlanned = calcTotalAllocated(config?.budgets || {});
-    planned += monthPlanned;
-    fundable += Math.min(monthPlanned, Math.max(0, totals.netSavings));
-  }
-
-  const plannedTotal = roundMoney(planned);
-  const fundableTotal = roundMoney(fundable);
-  const coveragePct = plannedTotal > 0 ? roundMoney((fundableTotal / plannedTotal) * 100) : null;
-
-  return { plannedTotal, fundableTotal, coveragePct };
-}

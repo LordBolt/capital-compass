@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { liveFormat, cleanNum } from './utils';
-import { DEFAULT_PAYMENT_METHOD } from './constants';
+import { DEFAULT_PAYMENT_METHOD, OFFLINE_SAVED_MSG } from './constants';
 import { newExpenseId } from './utils/ids';
-import { useRegisterBackClose } from './context/BackStackContext';
+import { useBackAwareClose, useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 
 export default function SettleModal({
@@ -29,6 +29,7 @@ export default function SettleModal({
     }
   }, [isOpen, pendingBalance, suggestedPayable]);
 
+  const close = useBackAwareClose(onClose);
   useRegisterBackClose(isOpen, onClose);
 
   if (!isOpen) return null;
@@ -71,8 +72,8 @@ export default function SettleModal({
         year: selectedYear,
         displayDate: settleDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
       });
-      onSuccess?.(result?.queued ? 'Saved offline — will sync when you are back online' : undefined);
-      onClose();
+      onSuccess?.(result?.queued ? OFFLINE_SAVED_MSG : undefined);
+      close();
     } catch (err) {
       onError?.(err.message || 'Could not record payment');
     } finally {
@@ -81,10 +82,10 @@ export default function SettleModal({
   };
 
   return (
-    <ModalShell isOpen={isOpen} onClose={onClose} title="Settle card" subtitle="Record a payment">
+    <ModalShell isOpen={isOpen} onClose={onClose} title="Settle Card" subtitle="Record a payment">
       <section className="space-y-5">
         <article className="rounded-xl p-4 border border-glassBorder bg-cardBg text-center">
-          <p className="text-[11px] font-bold text-textMuted tracking-widest mb-1">Amount owed</p>
+          <p className="text-[11px] font-bold text-textMuted tracking-widest mb-1">Amount Owed</p>
           <p className="text-danger text-xl font-extrabold">
             {vault.currency}
             {liveFormat(pendingBalance.toString())}
@@ -98,7 +99,7 @@ export default function SettleModal({
 
         <section>
           <label className="text-[11px] font-bold tracking-widest text-textMuted mb-2 block">
-            Payment amount
+            Payment Amount
           </label>
           <section className="relative flex items-center">
             <span className="absolute left-4 text-textMain text-xl font-extrabold">
@@ -129,7 +130,7 @@ export default function SettleModal({
           disabled={saving}
           className="w-full py-4 rounded-xl bg-accent text-[var(--color-accent-fg)] hover:opacity-90 font-bold text-sm transition-opacity disabled:opacity-50"
         >
-          {saving ? 'Saving…' : 'Confirm payment'}
+          {saving ? 'Saving…' : 'Confirm Payment'}
         </button>
       </section>
     </ModalShell>

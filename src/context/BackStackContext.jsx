@@ -80,3 +80,12 @@ export function useBackManualClose() {
   const ctx = useContext(BackStackContext);
   return ctx?.notifyManualClose ?? (() => {});
 }
+
+/** Pop back-stack history then run onClose. Use when closing outside ModalShell (save, confirm, etc.). */
+export function useBackAwareClose(onClose) {
+  const notifyManualClose = useBackManualClose();
+  return useCallback(() => {
+    notifyManualClose();
+    onClose?.();
+  }, [notifyManualClose, onClose]);
+}

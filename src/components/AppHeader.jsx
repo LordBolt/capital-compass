@@ -12,10 +12,10 @@ export default function AppHeader({
 }) {
   return (
     <header className="sticky top-0 z-40 border-b border-glassBorder bg-bgDeep/90 backdrop-blur-xl safe-top">
-      <section className="max-w-2xl mx-auto px-4 h-12 flex items-center justify-between gap-2">
+      <section className="max-w-2xl mx-auto px-4 min-h-12 py-2.5 flex items-center justify-between gap-2">
         <section className="flex items-center gap-2 min-w-0">
           <AppLogo size="sm" />
-          <h1 className="text-[17px] font-semibold text-textMain leading-none truncate">
+          <h1 className="text-[17px] font-semibold text-textMain leading-snug truncate">
             Capital Compass
           </h1>
         </section>
