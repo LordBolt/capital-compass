@@ -94,9 +94,35 @@ export function rolloverTransactionId(targetYear, targetMonthIndex, fromYear, fr
   return `rollover-${targetYear}-${targetMonthIndex}-from-${fromYear}-${fromMonthIndex}`;
 }
 
-/** Coerce Firestore / import values (e.g. month stored as string). */
+/**
+ * Calendar month for an entry. Prefers local timestamp (source of truth);
+ * falls back to stored month/year when timestamp is missing (imports / legacy).
+ */
+export function getExpenseMonthYear(expense) {
+  const ts = Number(expense?.timestamp);
+  if (Number.isFinite(ts) && ts > 0) {
+    const d = new Date(ts);
+    if (Number.isFinite(d.getTime())) {
+      return { monthIndex: d.getMonth(), year: d.getFullYear() };
+    }
+  }
+  return {
+    monthIndex: Number(expense?.month),
+    year: Number(expense?.year),
+  };
+}
+
+/** Align stored month/year with the entry's calendar date before persisting. */
+export function syncExpenseMonthFields(expense) {
+  if (!expense || typeof expense !== 'object') return expense;
+  const { monthIndex, year } = getExpenseMonthYear(expense);
+  return { ...expense, month: monthIndex, year };
+}
+
+/** True when an entry belongs to the viewed calendar month. */
 export function matchesMonthYear(expense, monthIndex, year) {
-  return Number(expense?.month) === monthIndex && Number(expense?.year) === year;
+  const { monthIndex: m, year: y } = getExpenseMonthYear(expense);
+  return m === monthIndex && y === year;
 }
 
 const ROLLOVER_DESC_LEGACY =

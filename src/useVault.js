@@ -13,6 +13,7 @@ import {
   matchesMonthYear,
   monthlyConfigDocIdsToDelete,
   normalizeImportMonthKey,
+  syncExpenseMonthFields,
 } from './utils/monthKeys';
 import {
   appendPendingOp,
@@ -232,12 +233,14 @@ export function useVault(user) {
   );
 
   const logTransaction = useCallback(
-    async (expense) => writeSet('expenses', expense.id, expense, false),
+    async (expense) =>
+      writeSet('expenses', expense.id, syncExpenseMonthFields(expense), false),
     [writeSet],
   );
 
   const updateTransaction = useCallback(
-    async (id, updatedExpense) => writeSet('expenses', id, updatedExpense, true),
+    async (id, updatedExpense) =>
+      writeSet('expenses', id, syncExpenseMonthFields(updatedExpense), true),
     [writeSet],
   );
 
@@ -341,7 +344,10 @@ export function useVault(user) {
         const batch = writeBatch(db);
         const chunk = expenseList.slice(i, i + BATCH_SIZE);
         for (const exp of chunk) {
-          batch.set(doc(db, 'users', user.uid, 'expenses', String(exp.id)), exp);
+          batch.set(
+            doc(db, 'users', user.uid, 'expenses', String(exp.id)),
+            syncExpenseMonthFields(exp),
+          );
         }
         await batch.commit();
         done += chunk.length;

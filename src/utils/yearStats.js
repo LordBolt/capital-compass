@@ -1,12 +1,12 @@
 import { EXPENSE_CATEGORIES, GOAL_CATEGORIES, normalizeEntryCategory } from '../constants';
 import { calcMonthTotals, filterMonthExpenses, sumBy, roundMoney } from './financeMath';
-import { resolveMonthlyConfig } from './monthKeys';
+import { getExpenseMonthYear, resolveMonthlyConfig } from './monthKeys';
 
 /** Categories shown in year/month spending breakdowns. */
 export const YEAR_BREAKDOWN_CATEGORIES = [...EXPENSE_CATEGORIES, ...GOAL_CATEGORIES];
 
 export function filterYearExpenses(expenses, year) {
-  return expenses.filter((e) => Number(e.year) === year);
+  return expenses.filter((e) => getExpenseMonthYear(e).year === year);
 }
 
 export function calcYearMonthSummaries(expenses, monthlyConfigs, year) {

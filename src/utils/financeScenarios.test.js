@@ -62,6 +62,22 @@ describe('failure scenarios — month/year mismatch', () => {
     const may = calcMonthTotals(expenses, 4, 2026, '0');
     expect(may.totalSpent).toBe(100);
   });
+
+  it('last day of prior month does not leak into next month export bucket', () => {
+    const may31WhileViewingJune = {
+      month: 5,
+      year: 2026,
+      type: 'expense',
+      amount: '904',
+      timestamp: new Date(2026, 4, 31, 12, 0, 0).getTime(),
+    };
+    expect(matchesMonthYear(may31WhileViewingJune, 5, 2026)).toBe(false);
+    expect(matchesMonthYear(may31WhileViewingJune, 4, 2026)).toBe(true);
+    const june = calcMonthTotals([may31WhileViewingJune], 5, 2026, '0');
+    expect(june.totalSpent).toBe(0);
+    const may = calcMonthTotals([may31WhileViewingJune], 4, 2026, '0');
+    expect(may.totalSpent).toBe(904);
+  });
 });
 
 describe('failure scenarios — payment & card logic', () => {

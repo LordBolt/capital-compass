@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { auth } from './firebase';
 import { MONTH_NAMES } from './constants';
-import { formatMonthKey, resolveMonthlyConfig } from './utils/monthKeys';
+import { formatMonthKey, matchesMonthYear, resolveMonthlyConfig } from './utils/monthKeys';
 import { downloadCsv, expensesToCsv } from './utils/exportCsv';
 import { useBackAwareClose, useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
@@ -158,8 +158,8 @@ export default function VaultModal({
 
   const handleExportMonth = () => {
     const monthKey = formatMonthKey(selectedYear, selectedMonth);
-    const monthExpenses = vault.expenses.filter(
-      (e) => e.month === selectedMonth && e.year === selectedYear,
+    const monthExpenses = vault.expenses.filter((e) =>
+      matchesMonthYear(e, selectedMonth, selectedYear),
     );
     const { config } = resolveMonthlyConfig(vault.monthlyConfigs, selectedYear, selectedMonth);
 
@@ -182,8 +182,8 @@ export default function VaultModal({
 
   const handleExportMonthCsv = () => {
     const monthKey = formatMonthKey(selectedYear, selectedMonth);
-    const monthExpenses = vault.expenses.filter(
-      (e) => e.month === selectedMonth && e.year === selectedYear,
+    const monthExpenses = vault.expenses.filter((e) =>
+      matchesMonthYear(e, selectedMonth, selectedYear),
     );
     downloadCsv(expensesToCsv(monthExpenses), `CapitalCompass_${monthKey}.csv`);
     onSuccess?.('Month CSV downloaded');

@@ -5,7 +5,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['src/**/*.test.js'],
+    environmentMatchGlobs: [['**/*.ui.test.{js,jsx}', 'jsdom']],
+    setupFiles: ['./src/test/setup.js'],
+    include: ['src/**/*.test.js', 'src/**/*.ui.test.jsx'],
   },
   build: {
     rollupOptions: {

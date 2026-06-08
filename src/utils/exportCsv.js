@@ -1,3 +1,5 @@
+import { getExpenseMonthYear } from './monthKeys';
+
 function escapeCsvCell(value) {
   const s = String(value ?? '');
   if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
@@ -21,10 +23,11 @@ export function expensesToCsv(expenses) {
     'year',
   ];
   const rows = expenses.map((e) => {
-    const d = new Date(e.timestamp);
+    const d = new Date(Number(e.timestamp));
     const isoDate = Number.isFinite(d.getTime())
-      ? d.toISOString().slice(0, 10)
+      ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
       : '';
+    const { monthIndex, year } = getExpenseMonthYear(e);
     return [
       e.id,
       isoDate,
@@ -33,8 +36,8 @@ export function expensesToCsv(expenses) {
       e.type,
       e.category,
       e.method ?? '',
-      e.month,
-      e.year,
+      monthIndex,
+      year,
     ];
   });
   return [rowToCsv(headers), ...rows.map(rowToCsv)].join('\n');
