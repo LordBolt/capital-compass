@@ -1,10 +1,13 @@
+import { normalizeEntryCategory } from '../constants';
 import { groupLedgerByDate } from './financeMath';
 
 /** @typedef {{ category?: string, method?: string, type?: string, creditCardOnly?: boolean }} LedgerFilter */
 
 export function matchesLedgerFilter(expense, filter) {
   if (!filter) return true;
-  if (filter.category && expense.category !== filter.category) return false;
+  if (filter.category && normalizeEntryCategory(expense.category) !== filter.category) {
+    return false;
+  }
   if (filter.method && expense.method !== filter.method) return false;
   if (filter.type && expense.type !== filter.type) return false;
   if (filter.creditCardOnly && expense.method !== 'Credit Card') return false;

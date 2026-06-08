@@ -1,4 +1,9 @@
-import { ALL_BUDGET_CATEGORIES, EXPENSE_CATEGORIES, GOAL_CATEGORIES } from '../constants.js';
+import {
+  ALL_BUDGET_CATEGORIES,
+  EXPENSE_CATEGORIES,
+  GOAL_CATEGORIES,
+  normalizeEntryCategory,
+} from '../constants.js';
 import { cleanNum } from '../utils.js';
 import { isRolloverTransaction, matchesMonthYear } from './monthKeys.js';
 
@@ -43,11 +48,11 @@ export function calcCcBalance(expenses) {
 export function calcGoalCategoryTotal(monthExpenses, category) {
   const savedExp = sumBy(
     monthExpenses,
-    (e) => e.category === category && e.type === 'expense',
+    (e) => normalizeEntryCategory(e.category) === category && e.type === 'expense',
   );
   const savedRev = sumBy(
     monthExpenses,
-    (e) => e.category === category && e.type === 'reversal',
+    (e) => normalizeEntryCategory(e.category) === category && e.type === 'reversal',
   );
   return roundMoney(savedExp - savedRev);
 }
@@ -116,11 +121,11 @@ export function calcCategoryStats(monthExpenses, budgets, monthNetSavings = Numb
     if (limit === 0) continue;
     const catSpent = sumBy(
       monthExpenses,
-      (e) => e.category === cat && e.type === 'expense',
+      (e) => normalizeEntryCategory(e.category) === cat && e.type === 'expense',
     );
     const catRev = sumBy(
       monthExpenses,
-      (e) => e.category === cat && e.type === 'reversal',
+      (e) => normalizeEntryCategory(e.category) === cat && e.type === 'reversal',
     );
     const spent = roundMoney(catSpent - catRev);
     const remaining = roundMoney(limit - spent);

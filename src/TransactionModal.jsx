@@ -267,7 +267,7 @@ export default function TransactionModal({
       setType(editingItem.type);
       setAmount(liveFormat(editingItem.amount.toString()));
       setDesc(editingItem.desc);
-      setCategory(editingItem.category);
+      setCategory(normalizeEntryCategory(editingItem.category || ''));
       setMethod(
         resolveMethodForType(
           editingItem.type,
@@ -454,7 +454,7 @@ export default function TransactionModal({
       id: editingItem?.id || newExpenseId(),
       desc,
       amount: finalAmount,
-      category: editingItem ? category : normalizeEntryCategory(category),
+      category: normalizeEntryCategory(category),
       method: isOutflow || isIncome ? methodValue : DEFAULT_PAYMENT_METHOD,
       type,
       timestamp: finalTimestamp,

@@ -1,7 +1,6 @@
 /**
- * App chrome palette (backgrounds, accent, semantics).
- * Dark mode: deep charcoal, deep cyan accent (distinct from bucket blues).
- * Category/income colors remain in constants.js.
+ * App chrome palette — mirrors index.css (used for meta theme-color & first paint).
+ * Category/income bucket colors live in constants.js.
  */
 
 export const darkColors = {
@@ -15,7 +14,7 @@ export const darkColors = {
   textMuted: '#9AA3B2',
   textSubtle: '#6B7585',
   accent: '#3D9599',
-  success: '#7DDEA8',
+  success: '#5EEAD4',
   danger: '#FF4D67',
   dangerBg: 'rgba(255, 77, 103, 0.16)',
   warning: '#FFD066',
@@ -28,11 +27,11 @@ export const lightColors = {
   navBg: '#F3F0EA',
   glassBorder: '#D8D2C6',
   navBorder: '#D8D2C6',
-  textMain: '#1A222C',
+  textMain: '#18212C',
   textMuted: '#5C6775',
   textSubtle: '#8A939E',
   accent: '#268A78',
-  success: '#2A9468',
+  success: '#0D9488',
   danger: '#C44E62',
   dangerBg: 'rgba(196, 78, 98, 0.1)',
   warning: '#B8873A',

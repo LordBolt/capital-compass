@@ -168,6 +168,17 @@ describe('financeMath', () => {
     expect(calcTotalGoalTransfers(monthExpenses)).toBe(6000);
   });
 
+  it('counts legacy Savings and Irregular toward Wealth and Buffer', () => {
+    const monthExpenses = [
+      { type: 'expense', category: 'Savings', amount: '4,500' },
+      { type: 'expense', category: 'Irregular', amount: '1,400' },
+      { type: 'reversal', category: 'Irregular', amount: '200' },
+    ];
+    expect(calcGoalCategoryTotal(monthExpenses, 'Wealth')).toBe(4500);
+    const stats = calcCategoryStats(monthExpenses, { Buffer: '5,000' });
+    expect(stats.Buffer.spent).toBe(1200);
+  });
+
   it('builds category stats with over-budget flag', () => {
     const monthExpenses = [
       { type: 'expense', category: 'Lifestyle', amount: '3,000' },

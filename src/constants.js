@@ -26,20 +26,20 @@ export const OFFLINE_SAVED_MSG = 'Saved offline. Will sync when you are back onl
 
 export const INCOME_CATEGORIES = ['Salary', 'Gift', 'Refund', 'Other'];
 
-/** Bucket colors — chosen for meaning, not hue proximity. */
+/** Bucket colors — spaced by hue so adjacent buckets stay distinguishable. */
 export const CAT_COLORS = {
   Fixed: '#5284d4',
   Survival: '#22c55e',
-  Lifestyle: '#d946ef',
+  Lifestyle: '#ec4899',
   Buffer: '#f97316',
-  Shield: '#0ea5e9',
-  Wealth: '#6366f1',
+  Shield: '#ca9a04',
+  Wealth: '#4338ca',
 };
 
 /** Colors for pre–June 2026 category labels still shown in the ledger. */
 export const LEGACY_CATEGORY_COLORS = {
   Irregular: '#f97316',
-  Savings: '#6366f1',
+  Savings: '#4338ca',
 };
 
 export function categoryColor(category) {
@@ -49,7 +49,7 @@ export function categoryColor(category) {
 export const INCOME_COLORS = {
   Salary: '#0a84ff',
   Gift: '#e879a8',
-  Refund: '#a855f7',
+  Refund: '#7c3aed',
   Other: '#94a3b8',
 };
 

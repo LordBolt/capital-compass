@@ -12,6 +12,14 @@ export function budgetsForDisplay(rawBudgets) {
     resolved[cat] = budgets[cat] ?? '';
   }
 
+  // Legacy month-setup keys still in Firestore map to the renamed buckets.
+  if (!cleanNum(resolved.Buffer) && budgets.Irregular) {
+    resolved.Buffer = budgets.Irregular;
+  }
+  if (!cleanNum(resolved.Wealth) && budgets.Savings) {
+    resolved.Wealth = budgets.Savings;
+  }
+
   return resolved;
 }
 

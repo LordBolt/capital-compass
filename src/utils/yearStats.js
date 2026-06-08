@@ -1,4 +1,4 @@
-import { EXPENSE_CATEGORIES, GOAL_CATEGORIES } from '../constants';
+import { EXPENSE_CATEGORIES, GOAL_CATEGORIES, normalizeEntryCategory } from '../constants';
 import { calcMonthTotals, filterMonthExpenses, sumBy, roundMoney } from './financeMath';
 import { resolveMonthlyConfig } from './monthKeys';
 
@@ -41,8 +41,14 @@ function categoryTotalsFromExpenses(expenseList, categories = YEAR_BREAKDOWN_CAT
   const totals = {};
 
   for (const cat of categories) {
-    const spent = sumBy(expenseList, (e) => e.category === cat && e.type === 'expense');
-    const rev = sumBy(expenseList, (e) => e.category === cat && e.type === 'reversal');
+    const spent = sumBy(
+      expenseList,
+      (e) => normalizeEntryCategory(e.category) === cat && e.type === 'expense',
+    );
+    const rev = sumBy(
+      expenseList,
+      (e) => normalizeEntryCategory(e.category) === cat && e.type === 'reversal',
+    );
     totals[cat] = roundMoney(spent - rev);
   }
 
