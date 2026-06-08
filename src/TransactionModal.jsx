@@ -35,8 +35,6 @@ import {
   upsertEntryTemplate,
 } from './utils/entryTemplates';
 
-const METHOD_STORAGE_KEY = 'cc-last-payment-method';
-
 const FIELD_LABEL = 'text-[11px] font-bold text-textMuted mb-2 block';
 
 const ENTRY_TYPES = [
@@ -175,6 +173,17 @@ function resolveMethodForType(entryType, rawMethod) {
   return rawMethod || DEFAULT_PAYMENT_METHOD;
 }
 
+function validMethodForType(entryType, rawMethod) {
+  if (!rawMethod) return '';
+  if (entryType === 'income') {
+    return INCOME_RECEIPT_METHODS.includes(rawMethod) ? rawMethod : '';
+  }
+  if (entryType === 'expense' || entryType === 'reversal') {
+    return PAYMENT_METHODS.includes(rawMethod) ? rawMethod : '';
+  }
+  return '';
+}
+
 function SegmentRow({ options, value, onChange, disabled }) {
   return (
     <section
@@ -215,7 +224,7 @@ export default function TransactionModal({
   const [amount, setAmount] = useState('');
   const [desc, setDesc] = useState('');
   const [category, setCategory] = useState('');
-  const [method, setMethod] = useState(DEFAULT_PAYMENT_METHOD);
+  const [method, setMethod] = useState('');
   const [dateVal, setDateVal] = useState('');
   const [adjustBy, setAdjustBy] = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState(false);
@@ -242,11 +251,7 @@ export default function TransactionModal({
   const isOutflow = type === 'expense' || type === 'reversal';
   const isIncome = type === 'income';
   const methodOptions = isIncome ? INCOME_RECEIPT_METHODS : PAYMENT_METHODS;
-  const methodValue = methodOptions.includes(method)
-    ? method
-    : isIncome
-      ? DEFAULT_INCOME_RECEIPT_METHOD
-      : DEFAULT_PAYMENT_METHOD;
+  const methodValue = methodOptions.includes(method) ? method : '';
   const activeCategories = isOutflow ? ALL_BUDGET_CATEGORIES : INCOME_CATEGORIES;
   const activeColors = isOutflow ? CAT_COLORS : INCOME_COLORS;
 
@@ -265,7 +270,7 @@ export default function TransactionModal({
     setType(tplType);
     setCategory(normalizeEntryCategory(tpl.category || ''));
     setDesc(tpl.desc || '');
-    setMethod(resolveMethodForType(tplType, tpl.method || DEFAULT_PAYMENT_METHOD));
+    setMethod(validMethodForType(tplType, tpl.method));
     if (tpl.amount) setAmount(liveFormat(String(tpl.amount)));
   }, []);
 
@@ -277,14 +282,8 @@ export default function TransactionModal({
       setDesc(editingItem.desc);
       setCategory(normalizeEntryCategory(editingItem.category || ''));
       setMethod(
-        resolveMethodForType(
-          editingItem.type,
-          editingItem.method ||
-            (typeof window !== 'undefined'
-              ? localStorage.getItem(METHOD_STORAGE_KEY)
-              : null) ||
-            DEFAULT_PAYMENT_METHOD,
-        ),
+        validMethodForType(editingItem.type, editingItem.method) ||
+          resolveMethodForType(editingItem.type, editingItem.method),
       );
       const d = new Date(editingItem.timestamp);
       setDateVal(
@@ -296,10 +295,7 @@ export default function TransactionModal({
       setAmount('');
       setDesc('');
       setCategory('');
-      setMethod(
-        (typeof window !== 'undefined' && localStorage.getItem(METHOD_STORAGE_KEY)) ||
-          DEFAULT_PAYMENT_METHOD,
-      );
+      setMethod('');
       const now = new Date();
       if (now.getMonth() === selectedMonth && now.getFullYear() === selectedYear) {
         setDateVal(`${yyyy}-${mm}-${String(now.getDate()).padStart(2, '0')}`);
@@ -433,6 +429,10 @@ export default function TransactionModal({
       onError?.('Select a date');
       return;
     }
+    if ((isOutflow || isIncome) && !methodValue) {
+      onError?.(isIncome ? 'Select how you received it' : 'Select a payment method');
+      return;
+    }
 
     let finalAmount = amount;
     if (editingItem && adjustBy.trim()) {
@@ -470,10 +470,6 @@ export default function TransactionModal({
       year: entryDate.getFullYear(),
       displayDate: entryDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
     };
-
-    if (isOutflow && methodValue) {
-      localStorage.setItem(METHOD_STORAGE_KEY, methodValue);
-    }
 
     setSaving(true);
     try {
@@ -551,7 +547,7 @@ export default function TransactionModal({
                   onChange={(id) => {
                     setType(id);
                     setCategory('');
-                    setMethod((m) => resolveMethodForType(id, m));
+                    setMethod('');
                   }}
                 />
               </section>

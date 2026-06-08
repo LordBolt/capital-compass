@@ -44,6 +44,7 @@ describe('TransactionModal UI', () => {
     renderNewEntryModal();
 
     await user.click(screen.getByRole('button', { name: 'Fixed' }));
+    await user.click(screen.getByRole('button', { name: 'UPI' }));
     await user.type(screen.getByPlaceholderText(/rent|utilities/i), 'PG Rent');
 
     const amountInput = document.querySelector('input[inputmode="decimal"].text-3xl');
