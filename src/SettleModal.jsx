@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { liveFormat, cleanNum } from './utils';
+import { liveFormat, cleanNum, sanitizeAmountInput, formatAmountInput } from './utils';
 import { DEFAULT_PAYMENT_METHOD, OFFLINE_SAVED_MSG } from './constants';
 import { newExpenseId } from './utils/ids';
 import { useBackAwareClose, useRegisterBackClose } from './context/BackStackContext';
@@ -25,7 +25,7 @@ export default function SettleModal({
   useEffect(() => {
     if (isOpen) {
       const seedAmount = suggestedPayable > 0 ? suggestedPayable : pendingBalance;
-      setAmount(liveFormat(seedAmount.toString()));
+      setAmount(formatAmountInput(seedAmount.toString()));
     }
   }, [isOpen, pendingBalance, suggestedPayable]);
 
@@ -109,7 +109,8 @@ export default function SettleModal({
               type="text"
               inputMode="decimal"
               value={amount}
-              onChange={(e) => setAmount(liveFormat(e.target.value))}
+              onChange={(e) => setAmount(sanitizeAmountInput(e.target.value))}
+              onBlur={(e) => setAmount(formatAmountInput(e.target.value))}
               className="input-field w-full rounded-xl py-4 pl-10 pr-4 text-success text-2xl font-extrabold"
               autoFocus
             />

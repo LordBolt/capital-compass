@@ -24,7 +24,7 @@ import {
   isBudgetLiquidityConstrained,
   isBucketUsableBelowRemaining,
 } from './financeMath';
-import { cleanNum, fmt } from '../utils';
+import { cleanNum, fmt, sanitizeAmountInput, formatAmountInput, liveFormat } from '../utils';
 
 describe('monthKeys', () => {
   it('formats canonical keys', () => {
@@ -348,5 +348,28 @@ describe('utils', () => {
 
   it('formats for display', () => {
     expect(fmt(1234.5)).toMatch(/1,234/);
+  });
+});
+
+describe('amount input formatting', () => {
+  it('strips leading zeros while typing', () => {
+    expect(sanitizeAmountInput('05')).toBe('5');
+    expect(sanitizeAmountInput('007')).toBe('7');
+    expect(sanitizeAmountInput('0')).toBe('0');
+    expect(sanitizeAmountInput('0.5')).toBe('0.5');
+  });
+
+  it('does not insert commas while typing', () => {
+    expect(sanitizeAmountInput('18500')).toBe('18500');
+    expect(sanitizeAmountInput('1,850')).toBe('1850');
+  });
+
+  it('adds Indian commas on blur formatting only', () => {
+    expect(formatAmountInput('18500')).toBe('18,500');
+    expect(liveFormat('1234567')).toBe('12,34,567');
+  });
+
+  it('caps decimal places at two', () => {
+    expect(sanitizeAmountInput('12.345')).toBe('12.34');
   });
 });

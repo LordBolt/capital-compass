@@ -1,6 +1,14 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { BookmarkPlus, Calendar, Check, ChevronLeft, ChevronRight } from 'lucide-react';
-import { liveFormat, cleanNum, parseAdjustBy, formatAdjustByInput } from './utils';
+import {
+  liveFormat,
+  cleanNum,
+  parseAdjustBy,
+  formatAdjustByInput,
+  sanitizeAmountInput,
+  formatAmountInput,
+  formatAdjustByOnBlur,
+} from './utils';
 import { wouldCcDeleteCauseNegativeBalance } from './utils/financeMath';
 import {
   categoryColor,
@@ -558,7 +566,8 @@ export default function TransactionModal({
                     type="text"
                     inputMode="decimal"
                     value={amount}
-                    onChange={(e) => setAmount(liveFormat(e.target.value))}
+                    onChange={(e) => setAmount(sanitizeAmountInput(e.target.value))}
+                    onBlur={(e) => setAmount(formatAmountInput(e.target.value))}
                     className="input-field w-full rounded-xl pl-12 pr-4 text-3xl font-bold text-left"
                     autoFocus
                   />
@@ -631,7 +640,8 @@ export default function TransactionModal({
                     type="text"
                     inputMode="decimal"
                     value={amount}
-                    onChange={(e) => setAmount(liveFormat(e.target.value))}
+                    onChange={(e) => setAmount(sanitizeAmountInput(e.target.value))}
+                    onBlur={(e) => setAmount(formatAmountInput(e.target.value))}
                     className="input-field w-full rounded-xl pl-10 pr-4 text-2xl font-extrabold leading-none"
                     placeholder="0"
                   />
@@ -652,6 +662,7 @@ export default function TransactionModal({
                   inputMode="decimal"
                   value={adjustBy}
                   onChange={(e) => setAdjustBy(formatAdjustByInput(e.target.value))}
+                  onBlur={(e) => setAdjustBy(formatAdjustByOnBlur(e.target.value))}
                   className="input-field w-full rounded-xl pl-10 pr-4 text-lg font-semibold"
                   placeholder="500 to add, −200 to subtract"
                 />

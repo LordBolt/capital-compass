@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { liveFormat, cleanNum, fmt } from './utils';
+import { liveFormat, cleanNum, fmt, sanitizeAmountInput, formatAmountInput } from './utils';
 import {
   ALL_BUDGET_CATEGORIES,
   MONTH_NAMES,
@@ -91,7 +91,11 @@ export default function MonthlyConfigModal({
   if (!isOpen) return null;
 
   const handleBudgetChange = (cat, val) => {
-    setBudgets((prev) => ({ ...prev, [cat]: liveFormat(val) }));
+    setBudgets((prev) => ({ ...prev, [cat]: sanitizeAmountInput(val) }));
+  };
+
+  const handleBudgetBlur = (cat, val) => {
+    setBudgets((prev) => ({ ...prev, [cat]: formatAmountInput(val) }));
   };
 
   const handleCopyFromPrevMonth = () => {
@@ -161,7 +165,8 @@ export default function MonthlyConfigModal({
               type="text"
               inputMode="decimal"
               value={income}
-              onChange={(e) => setIncome(liveFormat(e.target.value))}
+              onChange={(e) => setIncome(sanitizeAmountInput(e.target.value))}
+              onBlur={(e) => setIncome(formatAmountInput(e.target.value))}
               className="input-field w-full rounded-xl py-4 pl-10 pr-4 text-success text-2xl font-extrabold"
               placeholder="0"
             />
@@ -213,6 +218,7 @@ export default function MonthlyConfigModal({
                     inputMode="decimal"
                     value={budgets[cat] || ''}
                     onChange={(e) => handleBudgetChange(cat, e.target.value)}
+                    onBlur={(e) => handleBudgetBlur(cat, e.target.value)}
                     className="input-field w-full rounded-xl py-3 pl-8 pr-3 text-textMain font-bold"
                     placeholder="0"
                   />
