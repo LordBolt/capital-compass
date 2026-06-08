@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { signOut } from 'firebase/auth';
+import { clearAuthSession } from './utils/authSessionStorage';
 import {
   ChevronDown,
   Download,
@@ -235,6 +236,7 @@ export default function VaultModal({
 
   const handleSignOut = async () => {
     try {
+      clearAuthSession();
       if (auth) await signOut(auth);
       close();
     } catch (err) {

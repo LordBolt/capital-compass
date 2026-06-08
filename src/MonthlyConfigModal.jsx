@@ -1,11 +1,29 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { liveFormat, cleanNum, fmt } from './utils';
-import { EXPENSE_CATEGORIES, MONTH_NAMES, OFFLINE_SAVED_MSG } from './constants';
+import {
+  ALL_BUDGET_CATEGORIES,
+  MONTH_NAMES,
+  OFFLINE_SAVED_MSG,
+} from './constants';
 import { getPrevMonth, resolveMonthlyConfig } from './utils/monthKeys';
+import { budgetsForDisplay, hasStoredBudgetLimits } from './utils/budgetConfig';
 import { calcTotalAllocated } from './utils/financeMath';
 import { useBackAwareClose, useRegisterBackClose } from './context/BackStackContext';
 import ModalShell from './components/ui/ModalShell';
 import ConfirmDialog from './components/ConfirmDialog';
+
+function formatBudgetValue(value) {
+  return value ? liveFormat(value.toString()) : '';
+}
+
+function loadBudgetForm(config) {
+  const resolved = budgetsForDisplay(config?.budgets);
+  const loaded = {};
+  for (const cat of ALL_BUDGET_CATEGORIES) {
+    loaded[cat] = formatBudgetValue(resolved[cat]);
+  }
+  return loaded;
+}
 
 export default function MonthlyConfigModal({
   vault,
@@ -37,12 +55,7 @@ export default function MonthlyConfigModal({
     if (!isOpen) return;
     const { config } = resolveMonthlyConfig(vault.monthlyConfigs, year, selectedMonth);
     setIncome(config.income ? liveFormat(config.income.toString()) : '');
-    const loaded = {};
-    EXPENSE_CATEGORIES.forEach((cat) => {
-      loaded[cat] = config.budgets?.[cat] ? liveFormat(config.budgets[cat].toString()) : '';
-    });
-    loaded.Savings = config.budgets?.Savings ? liveFormat(config.budgets.Savings.toString()) : '';
-    setBudgets(loaded);
+    setBudgets(loadBudgetForm(config));
   }, [isOpen, selectedMonth, year, vault.monthlyConfigs]);
 
   const close = useBackAwareClose(onClose);
@@ -52,7 +65,7 @@ export default function MonthlyConfigModal({
   const applyEmptyConfig = useCallback(() => {
     setIncome('');
     const cleared = {};
-    [...EXPENSE_CATEGORIES, 'Savings'].forEach((cat) => {
+    ALL_BUDGET_CATEGORIES.forEach((cat) => {
       cleared[cat] = '';
     });
     setBudgets(cleared);
@@ -72,10 +85,7 @@ export default function MonthlyConfigModal({
   const hasSavedConfig = useMemo(() => {
     const { config } = resolveMonthlyConfig(vault.monthlyConfigs, year, selectedMonth);
     const hasIncome = cleanNum(config.income || '0') > 0;
-    const hasLimits = [...EXPENSE_CATEGORIES, 'Savings'].some(
-      (cat) => cleanNum(config.budgets?.[cat] || '0') > 0,
-    );
-    return hasIncome || hasLimits;
+    return hasIncome || hasStoredBudgetLimits(config.budgets);
   }, [vault.monthlyConfigs, year, selectedMonth]);
 
   if (!isOpen) return null;
@@ -89,14 +99,7 @@ export default function MonthlyConfigModal({
     if (config.income) {
       setIncome(liveFormat(config.income.toString()));
     }
-    const loaded = {};
-    EXPENSE_CATEGORIES.forEach((cat) => {
-      loaded[cat] = config.budgets?.[cat] ? liveFormat(config.budgets[cat].toString()) : '';
-    });
-    loaded.Savings = config.budgets?.Savings
-      ? liveFormat(config.budgets.Savings.toString())
-      : '';
-    setBudgets(loaded);
+    setBudgets(loadBudgetForm(config));
     onSuccess?.('Copied income and limits from last month');
   };
 
@@ -137,8 +140,6 @@ export default function MonthlyConfigModal({
       setSaving(false);
     }
   };
-
-  const allCategories = [...EXPENSE_CATEGORIES, 'Savings'];
 
   return (
     <ModalShell
@@ -200,7 +201,7 @@ export default function MonthlyConfigModal({
             </section>
           </section>
           <section className="space-y-3">
-            {allCategories.map((cat) => (
+            {ALL_BUDGET_CATEGORIES.map((cat) => (
               <section key={cat} className="flex items-center gap-3">
                 <span className="w-20 text-sm font-semibold text-textMain">{cat}</span>
                 <section className="relative flex-1">

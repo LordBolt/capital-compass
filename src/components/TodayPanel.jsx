@@ -1,6 +1,15 @@
 import { BarChart3, ChevronDown, Settings, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { CAT_COLORS, EXPENSE_CATEGORIES, INCOME_COLORS, MONTH_NAMES } from '../constants';
+import {
+  categoryColor,
+  EXPENSE_CATEGORIES,
+  GOAL_CATEGORIES,
+  INCOME_COLORS,
+  MONTH_NAMES,
+  SHIELD_BUCKET_HINT,
+  SHIELD_CATEGORY,
+  WEALTH_BUCKET_HINT,
+} from '../constants';
 import { fmt } from '../utils';
 import {
   calcDaySpent,
@@ -10,7 +19,7 @@ import {
 } from '../utils/financeMath';
 import { loadEntryTemplates } from '../utils/entryTemplates';
 import MoneyHero from './MoneyHero';
-import SavingsBucketRow from './SavingsBucketRow';
+import GoalBucketRow from './GoalBucketRow';
 import BudgetBucketRow from './BudgetBucketRow';
 
 const BUDGET_MODE_STORAGE_KEY = 'cc-budget-value-mode';
@@ -22,7 +31,7 @@ function EntryRow({ item, currency, mask, onEdit }) {
     ? 'var(--color-success)'
     : isIncome
       ? INCOME_COLORS[item.category] || 'var(--color-success)'
-      : CAT_COLORS[item.category] || 'var(--color-accent)';
+      : categoryColor(item.category);
 
   const time = new Date(item.timestamp).toLocaleTimeString('en-IN', {
     hour: 'numeric',
@@ -97,7 +106,10 @@ export default function TodayPanel({
   const {
     categoryStats,
     hasBudgets,
-    savingsStats,
+    shieldStats,
+    wealthStats,
+    totalShield,
+    totalWealth,
     totalSaved,
     totalAllocated,
     totalBudgetUsable,
@@ -311,7 +323,7 @@ export default function TodayPanel({
                   <BudgetBucketRow
                     key={cat}
                     name={cat}
-                    color={CAT_COLORS[cat]}
+                    color={categoryColor(cat)}
                     statusLabel={statusLabel}
                     headline={`${vault.currency}${mask(fmt(stats.isOver ? Math.abs(stats.remaining) : primaryValue))}`}
                     headlineTone={stats.isOver ? 'danger' : 'default'}
@@ -335,16 +347,26 @@ export default function TodayPanel({
                 </section>
               )}
 
-              {(savingsStats || totalSaved > 0) && (
-                <SavingsBucketRow
-                  savingsStats={savingsStats}
-                  totalSaved={totalSaved}
-                  currency={vault.currency}
-                  mask={mask}
-                  onTap={() => onCategoryFilter?.('Savings')}
-                  compact
-                />
-              )}
+              {GOAL_CATEGORIES.map((cat) => {
+                const stats = cat === SHIELD_CATEGORY ? shieldStats : wealthStats;
+                const logged = cat === SHIELD_CATEGORY ? totalShield : totalWealth;
+                const hint = cat === SHIELD_CATEGORY ? SHIELD_BUCKET_HINT : WEALTH_BUCKET_HINT;
+                if (!stats && logged <= 0) return null;
+
+                return (
+                  <GoalBucketRow
+                    key={cat}
+                    category={cat}
+                    bucketHint={hint}
+                    goalStats={stats}
+                    totalLogged={logged}
+                    currency={vault.currency}
+                    mask={mask}
+                    onTap={() => onCategoryFilter?.(cat)}
+                    compact
+                  />
+                );
+              })}
             </section>
           </section>
         )}

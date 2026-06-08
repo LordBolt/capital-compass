@@ -2,15 +2,18 @@ import { useMemo } from 'react';
 import {
   calcMonthTotals,
   calcCcBalance,
-  calcSavingsTotal,
+  calcGoalCategoryTotal,
+  calcTotalGoalTransfers,
   calcTotalAllocated,
   calcCategoryStats,
-  calcSavingsBucketStats,
+  calcGoalBucketStats,
   hasBudgetLimits,
   filterMonthExpenses,
   groupLedgerByDate,
   hasRolloverInMonth,
 } from '../utils/financeMath';
+import { SHIELD_CATEGORY, WEALTH_CATEGORY } from '../constants';
+import { budgetsForDisplay } from '../utils/budgetConfig';
 import { formatMonthKey, getPrevMonth, resolveMonthlyConfig } from '../utils/monthKeys';
 
 export function useMonthFinance(vault, selectedMonth, selectedYear) {
@@ -29,9 +32,11 @@ export function useMonthFinance(vault, selectedMonth, selectedYear) {
       baseIncome,
     );
 
-    const budgets = monthConfig?.budgets || {};
+    const budgets = budgetsForDisplay(monthConfig?.budgets);
     const totalAllocated = calcTotalAllocated(budgets);
-    const totalSaved = calcSavingsTotal(currentMonthExpenses);
+    const totalShield = calcGoalCategoryTotal(currentMonthExpenses, SHIELD_CATEGORY);
+    const totalWealth = calcGoalCategoryTotal(currentMonthExpenses, WEALTH_CATEGORY);
+    const totalSaved = calcTotalGoalTransfers(currentMonthExpenses);
 
     const { monthIndex: prevMonth, year: prevYear } = getPrevMonth(selectedMonth, selectedYear);
     const { config: prevConfig } = resolveMonthlyConfig(monthlyConfigs, prevYear, prevMonth);
@@ -51,7 +56,8 @@ export function useMonthFinance(vault, selectedMonth, selectedYear) {
       0,
     );
     const hasBudgets = hasBudgetLimits(budgets);
-    const savingsStats = calcSavingsBucketStats(totalSaved, budgets);
+    const shieldStats = calcGoalBucketStats(totalShield, budgets, SHIELD_CATEGORY);
+    const wealthStats = calcGoalBucketStats(totalWealth, budgets, WEALTH_CATEGORY);
 
     return {
       monthKey,
@@ -63,6 +69,8 @@ export function useMonthFinance(vault, selectedMonth, selectedYear) {
       budgets,
       totalAllocated,
       totalSaved,
+      totalShield,
+      totalWealth,
       prevMonth,
       prevYear,
       prevNetSavings,
@@ -73,7 +81,8 @@ export function useMonthFinance(vault, selectedMonth, selectedYear) {
       categoryStats,
       totalBudgetUsable,
       hasBudgets,
-      savingsStats,
+      shieldStats,
+      wealthStats,
     };
   }, [expenses, monthlyConfigs, selectedMonth, selectedYear]);
 }

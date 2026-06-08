@@ -12,6 +12,7 @@ import {
   browserPopupRedirectResolver,
   GoogleAuthProvider,
 } from 'firebase/auth';
+import { bindFirebaseAuth } from './utils/pendingSyncStorage';
 
 function readFirebaseEnv() {
   const config = {
@@ -78,6 +79,10 @@ if (isFirebaseConfigured) {
     }
   }
   provider = new GoogleAuthProvider();
+}
+
+if (auth) {
+  bindFirebaseAuth(() => auth.currentUser);
 }
 
 export { db, auth, provider };

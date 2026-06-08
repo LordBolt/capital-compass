@@ -1,4 +1,13 @@
+import { hasAuthSession } from './authSessionStorage';
+
 const storageKey = (uid) => `cc-pending-sync-${uid}`;
+
+let readFirebaseCurrentUser = () => null;
+
+/** Called once from firebase.js so offline sync can detect cached-only sessions. */
+export function bindFirebaseAuth(getter) {
+  readFirebaseCurrentUser = getter;
+}
 
 export function loadPendingOps(uid) {
   if (!uid) return [];
@@ -62,10 +71,13 @@ export const FIRESTORE_WRITE_TIMEOUT_MS = 5000;
 export const INITIAL_LOAD_TIMEOUT_ONLINE_MS = 8000;
 export const INITIAL_LOAD_TIMEOUT_OFFLINE_MS = 2500;
 export const AUTH_LOAD_TIMEOUT_ONLINE_MS = 4000;
-export const AUTH_LOAD_TIMEOUT_OFFLINE_MS = 1500;
+export const AUTH_LOAD_TIMEOUT_OFFLINE_MS = 4000;
 
+/** True when Firestore writes should be queued instead of sent to the network. */
 export function isOfflineForSync() {
-  return typeof navigator !== 'undefined' && !navigator.onLine;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  if (hasAuthSession() && !readFirebaseCurrentUser()) return true;
+  return false;
 }
 
 export function getInitialLoadTimeoutMs() {

@@ -1,4 +1,4 @@
-import { EXPENSE_CATEGORIES } from '../constants.js';
+import { ALL_BUDGET_CATEGORIES, EXPENSE_CATEGORIES, GOAL_CATEGORIES } from '../constants.js';
 import { cleanNum } from '../utils.js';
 import { isRolloverTransaction, matchesMonthYear } from './monthKeys.js';
 
@@ -40,21 +40,27 @@ export function calcCcBalance(expenses) {
   return roundMoney(ccExp - ccRev - paid - ccInc);
 }
 
-export function calcSavingsTotal(monthExpenses) {
+export function calcGoalCategoryTotal(monthExpenses, category) {
   const savedExp = sumBy(
     monthExpenses,
-    (e) => e.category === 'Savings' && e.type === 'expense',
+    (e) => e.category === category && e.type === 'expense',
   );
   const savedRev = sumBy(
     monthExpenses,
-    (e) => e.category === 'Savings' && e.type === 'reversal',
+    (e) => e.category === category && e.type === 'reversal',
   );
   return roundMoney(savedExp - savedRev);
 }
 
+export function calcTotalGoalTransfers(monthExpenses) {
+  return roundMoney(
+    GOAL_CATEGORIES.reduce((sum, cat) => sum + calcGoalCategoryTotal(monthExpenses, cat), 0),
+  );
+}
+
 export function calcTotalAllocated(budgets) {
   return roundMoney(
-    Object.values(budgets || {}).reduce((sum, val) => sum + cleanNum(val), 0),
+    ALL_BUDGET_CATEGORIES.reduce((sum, cat) => sum + cleanNum(budgets?.[cat] || 0), 0),
   );
 }
 
@@ -125,9 +131,7 @@ export function calcCategoryStats(monthExpenses, budgets, monthNetSavings = Numb
 }
 
 export function hasBudgetLimits(budgets) {
-  return Object.keys(budgets || {})
-    .filter((k) => k !== 'Savings')
-    .some((cat) => cleanNum(budgets[cat]) > 0);
+  return EXPENSE_CATEGORIES.some((cat) => cleanNum(budgets?.[cat] || 0) > 0);
 }
 
 /** Sum of positive bucket headroom across categories. */
@@ -157,6 +161,20 @@ export function isBucketUsableBelowRemaining(stats) {
   return bucketLeft > 0 && roundMoney(stats.usable) < bucketLeft;
 }
 
+function ledgerDayKey(timestamp) {
+  const d = new Date(Number(timestamp));
+  if (!Number.isFinite(d.getTime())) return '';
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+export function formatLedgerGroupTitle(timestamp, fallbackDisplayDate = '') {
+  const d = new Date(Number(timestamp));
+  if (!Number.isFinite(d.getTime())) return fallbackDisplayDate;
+  const datePart = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+  const dayPart = d.toLocaleDateString('en-IN', { weekday: 'short' });
+  return `${datePart}, ${dayPart}`;
+}
+
 export function groupLedgerByDate(expenses) {
   if (!expenses.length) {
     return { sorted: [], groups: [] };
@@ -171,12 +189,13 @@ export function groupLedgerByDate(expenses) {
   });
 
   const groups = [];
-  let lastDate = null;
+  let lastDayKey = null;
   sorted.forEach((exp) => {
-    const label = exp.displayDate ?? '';
-    if (label !== lastDate) {
+    const dayKey = ledgerDayKey(exp.timestamp) || (exp.displayDate ?? '');
+    const label = formatLedgerGroupTitle(exp.timestamp, exp.displayDate ?? '');
+    if (dayKey !== lastDayKey) {
       groups.push({ title: label, data: [exp] });
-      lastDate = label;
+      lastDayKey = dayKey;
     } else {
       groups[groups.length - 1].data.push(exp);
     }
@@ -203,11 +222,11 @@ export function calcSpendRatio(totalInflow, totalSpent) {
   return roundMoney((totalSpent / totalInflow) * 100);
 }
 
-/** Savings goal progress from logged Savings entries vs month limit (display only). */
-export function calcSavingsBucketStats(totalSaved, budgets) {
-  const limit = cleanNum(budgets?.Savings) || 0;
+/** Goal-bucket progress from logged entries vs month limit (display only). */
+export function calcGoalBucketStats(totalLogged, budgets, category) {
+  const limit = cleanNum(budgets?.[category]) || 0;
   if (limit <= 0) return null;
-  const spent = roundMoney(totalSaved);
+  const spent = roundMoney(totalLogged);
   const remaining = roundMoney(limit - spent);
   return {
     limit,

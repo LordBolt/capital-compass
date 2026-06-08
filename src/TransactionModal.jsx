@@ -3,9 +3,11 @@ import { BookmarkPlus, Calendar, Check, ChevronLeft, ChevronRight } from 'lucide
 import { liveFormat, cleanNum, parseAdjustBy, formatAdjustByInput } from './utils';
 import { wouldCcDeleteCauseNegativeBalance } from './utils/financeMath';
 import {
+  categoryColor,
   CAT_COLORS,
   INCOME_COLORS,
-  OUTFLOW_CATEGORIES,
+  ALL_BUDGET_CATEGORIES,
+  normalizeEntryCategory,
   INCOME_CATEGORIES,
   PAYMENT_METHODS,
   DEFAULT_PAYMENT_METHOD,
@@ -79,13 +81,13 @@ function colorForEntryPart(item, part) {
   if (part === 'type') {
     if (item.type === 'income') return 'var(--color-success)';
     if (item.type === 'payment') return 'var(--color-success)';
-    if (item.type === 'reversal') return CAT_COLORS[item.category] || 'var(--color-warning)';
-    return CAT_COLORS[item.category] || 'var(--color-accent)';
+    if (item.type === 'reversal') return categoryColor(item.category) || 'var(--color-warning)';
+    return categoryColor(item.category);
   }
   if (part === 'category') {
     if (item.type === 'income') return INCOME_COLORS[item.category] || 'var(--color-success)';
     if (item.type === 'payment') return 'var(--color-success)';
-    return CAT_COLORS[item.category] || 'var(--color-text-muted)';
+    return categoryColor(item.category) || 'var(--color-text-muted)';
   }
   return 'var(--color-text-muted)';
 }
@@ -237,7 +239,7 @@ export default function TransactionModal({
     : isIncome
       ? DEFAULT_INCOME_RECEIPT_METHOD
       : DEFAULT_PAYMENT_METHOD;
-  const activeCategories = isOutflow ? OUTFLOW_CATEGORIES : INCOME_CATEGORIES;
+  const activeCategories = isOutflow ? ALL_BUDGET_CATEGORIES : INCOME_CATEGORIES;
   const activeColors = isOutflow ? CAT_COLORS : INCOME_COLORS;
 
   const descPlaceholder = category
@@ -253,7 +255,7 @@ export default function TransactionModal({
   const applyTemplate = useCallback((tpl) => {
     const tplType = tpl.type || 'expense';
     setType(tplType);
-    setCategory(tpl.category || '');
+    setCategory(normalizeEntryCategory(tpl.category || ''));
     setDesc(tpl.desc || '');
     setMethod(resolveMethodForType(tplType, tpl.method || DEFAULT_PAYMENT_METHOD));
     if (tpl.amount) setAmount(liveFormat(String(tpl.amount)));
@@ -452,7 +454,7 @@ export default function TransactionModal({
       id: editingItem?.id || newExpenseId(),
       desc,
       amount: finalAmount,
-      category,
+      category: editingItem ? category : normalizeEntryCategory(category),
       method: isOutflow || isIncome ? methodValue : DEFAULT_PAYMENT_METHOD,
       type,
       timestamp: finalTimestamp,
@@ -724,7 +726,7 @@ export default function TransactionModal({
                 upsertEntryTemplate({
                   label: desc.trim().slice(0, 24),
                   type,
-                  category,
+                  category: normalizeEntryCategory(category),
                   method: isOutflow || isIncome ? methodValue : DEFAULT_PAYMENT_METHOD,
                   desc: desc.trim(),
                   amount: amount.replace(/,/g, ''),

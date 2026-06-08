@@ -6,7 +6,7 @@ Personal finance PWA for tracking monthly spending by bucket. Sign in with Googl
 
 - **Home** — month summary, budgets, today's entries, quick add, year insights, rollover, and card balance
 - **Ledger** — full month list with search and category filters
-- **Buckets** — Fixed, Survival, Lifestyle, Irregular, and Savings
+- **Buckets** — Fixed, Survival, Lifestyle, Buffer, Shield (emergency fund), and Wealth (SIP / investments)
 - **Month setup** — base income and per-bucket limits; copy from last month
 - **Entry types** — Out, In, Refund; payment method on outflows (UPI, Credit Card, Cash)
 - **Quick templates** — save frequent entries on this device (up to 12, local only)

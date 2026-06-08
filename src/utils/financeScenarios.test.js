@@ -4,7 +4,7 @@ import {
   calcMonthTotals,
   calcCcBalance,
   calcCategoryStats,
-  calcSavingsTotal,
+  calcGoalCategoryTotal,
   calcSpendRatio,
   groupLedgerByDate,
   hasRolloverInMonth,
@@ -146,10 +146,13 @@ describe('failure scenarios — refunds & budgets', () => {
 
   it('savings reversals reduce saved total', () => {
     expect(
-      calcSavingsTotal([
-        { type: 'expense', category: 'Savings', amount: '10,000' },
-        { type: 'reversal', category: 'Savings', amount: '3,000' },
-      ]),
+      calcGoalCategoryTotal(
+        [
+          { type: 'expense', category: 'Wealth', amount: '10,000' },
+          { type: 'reversal', category: 'Wealth', amount: '3,000' },
+        ],
+        'Wealth',
+      ),
     ).toBe(7000);
   });
 });
@@ -197,11 +200,13 @@ describe('failure scenarios — ledger ordering', () => {
     expect(groups).toEqual([]);
   });
 
-  it('missing timestamp sorts last within same display date', () => {
+  it('missing timestamp sorts last within same calendar day', () => {
+    const may1a = new Date(2026, 4, 1, 10, 0).getTime();
+    const may1b = new Date(2026, 4, 1, 18, 0).getTime();
     const { sorted } = groupLedgerByDate([
-      { id: 'a', timestamp: 100, displayDate: '01 May' },
+      { id: 'a', timestamp: may1a, displayDate: '01 May' },
       { id: 'b', displayDate: '01 May' },
-      { id: 'c', timestamp: 200, displayDate: '01 May' },
+      { id: 'c', timestamp: may1b, displayDate: '01 May' },
     ]);
     expect(sorted.map((e) => e.id)).toEqual(['c', 'a', 'b']);
   });

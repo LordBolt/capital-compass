@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { CAT_COLORS, EXPENSE_CATEGORIES, MONTH_NAMES } from '../constants';
+import { categoryColor, MONTH_NAMES } from '../constants';
+import { YEAR_BREAKDOWN_CATEGORIES } from '../utils/yearStats';
 import { fmt } from '../utils';
 import {
   calcMonthCategoryTotals,
@@ -57,7 +58,7 @@ function CategoryBreakdown({ totals, grand, currency, mask, nested = false }) {
     <section
       className={`space-y-2.5 ${nested ? 'mt-3 pt-3 border-t border-glassBorder' : ''}`}
     >
-      {EXPENSE_CATEGORIES.map((cat) => {
+      {YEAR_BREAKDOWN_CATEGORIES.map((cat) => {
         const spent = totals[cat];
         if (spent <= 0) return null;
         const pct = grand > 0 ? (spent / grand) * 100 : 0;
@@ -68,7 +69,7 @@ function CategoryBreakdown({ totals, grand, currency, mask, nested = false }) {
               <span className="flex items-center gap-2 font-semibold text-textMain">
                 <span
                   className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: CAT_COLORS[cat] }}
+                  style={{ backgroundColor: categoryColor(cat) }}
                   aria-hidden
                 />
                 {cat}
@@ -86,7 +87,7 @@ function CategoryBreakdown({ totals, grand, currency, mask, nested = false }) {
                 className="block h-full rounded-full"
                 style={{
                   width: `${Math.max(0, Math.min(100, pct))}%`,
-                  backgroundColor: CAT_COLORS[cat],
+                  backgroundColor: categoryColor(cat),
                 }}
               />
             </span>

@@ -8,58 +8,73 @@ export const MONTH_NAMES = [
 export const MONTH_NAMES_UPPER = MONTH_NAMES.map((m) => m.toUpperCase());
 
 /** Display order for spending categories. */
-export const EXPENSE_CATEGORIES = ['Fixed', 'Survival', 'Lifestyle', 'Irregular'];
+export const EXPENSE_CATEGORIES = ['Fixed', 'Survival', 'Lifestyle', 'Buffer'];
 
-export const SAVINGS_BUCKET_HINT = 'Mutual funds, SIPs, and investments';
+export const SHIELD_CATEGORY = 'Shield';
+export const WEALTH_CATEGORY = 'Wealth';
+
+/** Goal buckets — tracked separately from spending limits. */
+export const GOAL_CATEGORIES = [SHIELD_CATEGORY, WEALTH_CATEGORY];
+
+export const ALL_BUDGET_CATEGORIES = [...EXPENSE_CATEGORIES, ...GOAL_CATEGORIES];
+
+export const SHIELD_BUCKET_HINT = 'Emergency fund and rainy-day savings';
+export const WEALTH_BUCKET_HINT = 'SIP, stocks, and long-term investments';
 
 /** Shown when a write is queued while offline. */
 export const OFFLINE_SAVED_MSG = 'Saved offline. Will sync when you are back online.';
-
-export const SAVINGS_CATEGORY = 'Savings';
-
-/** Out / Refund entry picker (budget buckets + savings). */
-export const OUTFLOW_CATEGORIES = [...EXPENSE_CATEGORIES, SAVINGS_CATEGORY];
 
 export const INCOME_CATEGORIES = ['Salary', 'Gift', 'Refund', 'Other'];
 
 /** Bucket colors — chosen for meaning, not hue proximity. */
 export const CAT_COLORS = {
-  Fixed: '#5284d4', // steady blue — rent, bills, subscriptions
-  Survival: '#22c55e', // green — groceries, essentials
-  Lifestyle: '#d946ef', // fuchsia — dining, shopping, fun
-  Irregular: '#f97316', // orange — repairs, gifts, surprises
-  Savings: '#6366f1', // indigo — investments and transfers
+  Fixed: '#5284d4',
+  Survival: '#22c55e',
+  Lifestyle: '#d946ef',
+  Buffer: '#f97316',
+  Shield: '#0ea5e9',
+  Wealth: '#6366f1',
 };
 
+/** Colors for pre–June 2026 category labels still shown in the ledger. */
+export const LEGACY_CATEGORY_COLORS = {
+  Irregular: '#f97316',
+  Savings: '#6366f1',
+};
+
+export function categoryColor(category) {
+  return CAT_COLORS[category] || LEGACY_CATEGORY_COLORS[category] || 'var(--color-accent)';
+}
+
 export const INCOME_COLORS = {
-  Salary: '#0a84ff', // paycheck
-  Gift: '#e879a8', // gifts received
-  Refund: '#a855f7', // returns and reimbursements
-  Other: '#94a3b8', // everything else
+  Salary: '#0a84ff',
+  Gift: '#e879a8',
+  Refund: '#a855f7',
+  Other: '#94a3b8',
 };
 
 export const PAYMENT_METHODS = ['UPI', 'Credit Card', 'Cash'];
 export const DEFAULT_PAYMENT_METHOD = 'UPI';
 
-/** How income was received (shown on In entries; no credit card). */
 export const INCOME_RECEIPT_METHODS = ['UPI', 'Bank', 'Cash'];
 export const DEFAULT_INCOME_RECEIPT_METHOD = 'UPI';
 
-/** Description field placeholders when a category is selected (new entry). */
 export const OUTFLOW_CATEGORY_DESCRIPTIONS = {
   Fixed: 'Rent, utilities, or subscriptions',
   Survival: 'Groceries or essentials',
   Lifestyle: 'Dining, shopping, or entertainment',
-  Irregular: 'Repairs, gifts, or one-off costs',
-  Savings: 'SIP, mutual fund, or transfer',
+  Buffer: 'Unexpected or irregular spending',
+  Shield: 'Safety net contribution',
+  Wealth: 'Investment or SIP contribution',
 };
 
 export const REVERSAL_CATEGORY_DESCRIPTIONS = {
   Fixed: 'Refund on rent or bills',
   Survival: 'Refund on groceries',
   Lifestyle: 'Return or cashback',
-  Irregular: 'Refund on a one-off purchase',
-  Savings: 'Withdrawal or redemption',
+  Buffer: 'Refund on unexpected spending',
+  Shield: 'Safety net withdrawal',
+  Wealth: 'Withdrawal or redemption',
 };
 
 export const INCOME_CATEGORY_DESCRIPTIONS = {
@@ -69,7 +84,6 @@ export const INCOME_CATEGORY_DESCRIPTIONS = {
   Other: 'Side income or interest',
 };
 
-/** Generic description placeholders before a category is picked. */
 export const ENTRY_TYPE_DESCRIPTION_HINTS = {
   expense: 'What did you spend on?',
   income: 'Where did this come from?',
@@ -82,8 +96,17 @@ const DESCRIPTION_POOLS_BY_TYPE = {
   income: INCOME_CATEGORY_DESCRIPTIONS,
 };
 
-/** Default description text for a category + entry type. */
 export function getDefaultDescriptionForCategory(type, category) {
   return DESCRIPTION_POOLS_BY_TYPE[type]?.[category] ?? '';
 }
 
+/** Map old entry template / picker names to current buckets (new writes only). */
+export const LEGACY_ENTRY_CATEGORY_ALIASES = {
+  Irregular: 'Buffer',
+  Savings: 'Wealth',
+};
+
+export function normalizeEntryCategory(category) {
+  if (!category) return category;
+  return LEGACY_ENTRY_CATEGORY_ALIASES[category] ?? category;
+}

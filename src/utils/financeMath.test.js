@@ -10,9 +10,10 @@ import {
 import {
   calcMonthTotals,
   calcCcBalance,
-  calcSavingsTotal,
+  calcGoalCategoryTotal,
+  calcTotalGoalTransfers,
   calcCategoryStats,
-  calcSavingsBucketStats,
+  calcGoalBucketStats,
   calcDaySpent,
   filterTodayExpenses,
   hasBudgetLimits,
@@ -156,12 +157,15 @@ describe('financeMath', () => {
     expect(calcCcBalance(expenses)).toBe(-500);
   });
 
-  it('tracks savings category net', () => {
+  it('tracks goal category net', () => {
     const monthExpenses = [
-      { type: 'expense', category: 'Savings', amount: '5,000' },
-      { type: 'reversal', category: 'Savings', amount: '1,000' },
+      { type: 'expense', category: 'Wealth', amount: '5,000' },
+      { type: 'reversal', category: 'Wealth', amount: '1,000' },
+      { type: 'expense', category: 'Shield', amount: '2,000' },
     ];
-    expect(calcSavingsTotal(monthExpenses)).toBe(4000);
+    expect(calcGoalCategoryTotal(monthExpenses, 'Wealth')).toBe(4000);
+    expect(calcGoalCategoryTotal(monthExpenses, 'Shield')).toBe(2000);
+    expect(calcTotalGoalTransfers(monthExpenses)).toBe(6000);
   });
 
   it('builds category stats with over-budget flag', () => {
@@ -221,20 +225,27 @@ describe('financeMath', () => {
     expect(stats.Survival.usable + stats.Lifestyle.usable).toBe(3000);
   });
 
-  it('detects budget limits excluding empty savings', () => {
-    expect(hasBudgetLimits({ Savings: '10,000' })).toBe(false);
-    expect(hasBudgetLimits({ Food: '5,000' })).toBe(true);
+  it('detects spending budget limits but not goal buckets alone', () => {
+    expect(hasBudgetLimits({ Wealth: '10,000' })).toBe(false);
+    expect(hasBudgetLimits({ Shield: '5,000' })).toBe(false);
+    expect(hasBudgetLimits({ Fixed: '5,000' })).toBe(true);
+    expect(hasBudgetLimits({ Buffer: '2,000' })).toBe(true);
   });
 
-  it('groups ledger by display date', () => {
+  it('groups ledger by calendar day with weekday in title', () => {
+    const may1a = new Date(2026, 4, 1, 10, 0).getTime();
+    const may1b = new Date(2026, 4, 1, 18, 0).getTime();
+    const may2 = new Date(2026, 4, 2, 9, 0).getTime();
     const expenses = [
-      { id: '2', timestamp: 2, displayDate: '01 May' },
-      { id: '1', timestamp: 1, displayDate: '01 May' },
-      { id: '3', timestamp: 3, displayDate: '02 May' },
+      { id: '2', timestamp: may1b, displayDate: '01 May' },
+      { id: '1', timestamp: may1a, displayDate: '01 May' },
+      { id: '3', timestamp: may2, displayDate: '02 May' },
     ];
     const { sorted, groups } = groupLedgerByDate(expenses);
     expect(sorted.map((e) => e.id)).toEqual(['3', '2', '1']);
     expect(groups).toHaveLength(2);
+    expect(groups[0].title).toMatch(/02 May, \w{3}/);
+    expect(groups[1].title).toMatch(/01 May, \w{3}/);
     expect(groups[0].data).toHaveLength(1);
     expect(groups[1].data).toHaveLength(2);
   });
@@ -289,14 +300,14 @@ describe('financeMath', () => {
 
 describe('savings bucket stats', () => {
   it('tracks progress toward savings limit', () => {
-    const stats = calcSavingsBucketStats(8000, { Savings: '10000' });
+    const stats = calcGoalBucketStats(8000, { Wealth: '10000' }, 'Wealth');
     expect(stats.spent).toBe(8000);
     expect(stats.remaining).toBe(2000);
     expect(stats.goalMet).toBe(false);
   });
 
   it('returns null when no savings limit', () => {
-    expect(calcSavingsBucketStats(5000, {})).toBeNull();
+    expect(calcGoalBucketStats(5000, {}, 'Shield')).toBeNull();
   });
 });
 

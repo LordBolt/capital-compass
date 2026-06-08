@@ -8,7 +8,7 @@ import { useMonthFinance } from './hooks/useMonthFinance';
 import { useTheme } from './hooks/useTheme';
 import { usePrivateMode } from './hooks/usePrivateMode';
 import { ToastProvider, useToast } from './context/ToastContext';
-import { BackStackProvider, useRegisterBackClose } from './context/BackStackContext';
+import { BackStackProvider } from './context/BackStackContext';
 import { fmt } from './utils';
 import {
   MONTH_NAMES,
@@ -25,6 +25,11 @@ import {
   loadDismissedRollovers,
 } from './utils/rolloverDismiss';
 import { getAuthLoadTimeoutMs } from './utils/pendingSyncStorage';
+import {
+  clearAuthSession,
+  loadAuthSession,
+  saveAuthSession,
+} from './utils/authSessionStorage';
 import Auth from './Auth';
 import FirebaseSetupScreen from './components/FirebaseSetupScreen';
 import LoadingScreen from './components/LoadingScreen';
@@ -117,20 +122,74 @@ function MainApp() {
   useEffect(() => {
     if (!auth) {
       setIsAuthLoading(false);
-      return;
+      return undefined;
     }
-    let finished = false;
-    const complete = (currentUser) => {
-      if (finished) return;
-      finished = true;
-      setUser(currentUser);
+
+    let cancelled = false;
+    let resolvedInitial = false;
+
+    const applyUser = (nextUser) => {
+      if (cancelled) return;
+      setUser(nextUser);
       setIsAuthLoading(false);
     };
-    const unsub = onAuthStateChanged(auth, complete);
-    const timeoutId = setTimeout(() => complete(auth.currentUser), getAuthLoadTimeoutMs());
+
+    let authTimeoutId;
+
+    const resolveInitial = async () => {
+      await new Promise((resolve) => {
+        authTimeoutId = setTimeout(resolve, getAuthLoadTimeoutMs());
+      });
+
+      if (cancelled || resolvedInitial) return;
+      resolvedInitial = true;
+
+      if (auth.currentUser) {
+        saveAuthSession(auth.currentUser);
+        applyUser(auth.currentUser);
+        return;
+      }
+
+      const cached = loadAuthSession();
+      if (cached) {
+        applyUser(cached);
+        return;
+      }
+
+      clearAuthSession();
+      applyUser(null);
+    };
+
+    void resolveInitial();
+
+    const unsub = onAuthStateChanged(auth, (firebaseUser) => {
+      if (cancelled) return;
+
+      if (firebaseUser) {
+        resolvedInitial = true;
+        saveAuthSession(firebaseUser);
+        setUser(firebaseUser);
+        setIsAuthLoading(false);
+        return;
+      }
+
+      const cached = loadAuthSession();
+      if (cached) {
+        resolvedInitial = true;
+        setUser(cached);
+        setIsAuthLoading(false);
+        return;
+      }
+
+      resolvedInitial = true;
+      clearAuthSession();
+      setUser(null);
+      setIsAuthLoading(false);
+    });
+
     return () => {
-      finished = true;
-      clearTimeout(timeoutId);
+      cancelled = true;
+      if (authTimeoutId != null) clearTimeout(authTimeoutId);
       unsub();
     };
   }, []);
@@ -232,20 +291,8 @@ function MainApp() {
     setSeedTemplate(null);
   }, []);
 
-  const closeVault = useCallback(() => setShowVault(false), []);
-  const closeConfig = useCallback(() => setShowConfigModal(false), []);
-  const closeSettle = useCallback(() => setShowSettleModal(false), []);
   const closeYearInsights = useCallback(() => setShowYearInsights(false), []);
-  const closeRolloverConfirm = useCallback(() => setRolloverConfirm(false), []);
   const closeLedgerResetConfirm = useCallback(() => setLedgerResetConfirm(false), []);
-
-  useRegisterBackClose(showTransactionModal, closeTransactionModal);
-  useRegisterBackClose(showVault, closeVault);
-  useRegisterBackClose(showConfigModal, closeConfig);
-  useRegisterBackClose(showSettleModal, closeSettle);
-  useRegisterBackClose(showYearInsights, closeYearInsights);
-  useRegisterBackClose(rolloverConfirm, closeRolloverConfirm);
-  useRegisterBackClose(ledgerResetConfirm, closeLedgerResetConfirm);
 
   const handleRetrySync = useCallback(async () => {
     const { synced, failed } = await vault.retryPendingSync();

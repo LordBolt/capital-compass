@@ -1,6 +1,9 @@
-import { EXPENSE_CATEGORIES } from '../constants';
+import { EXPENSE_CATEGORIES, GOAL_CATEGORIES } from '../constants';
 import { calcMonthTotals, filterMonthExpenses, sumBy, roundMoney } from './financeMath';
 import { resolveMonthlyConfig } from './monthKeys';
+
+/** Categories shown in year/month spending breakdowns. */
+export const YEAR_BREAKDOWN_CATEGORIES = [...EXPENSE_CATEGORIES, ...GOAL_CATEGORIES];
 
 export function filterYearExpenses(expenses, year) {
   return expenses.filter((e) => Number(e.year) === year);
@@ -34,28 +37,28 @@ function cleanConfigIncome(config) {
   return Number.isFinite(n) && n > 0;
 }
 
-function categoryTotalsFromExpenses(expenseList) {
+function categoryTotalsFromExpenses(expenseList, categories = YEAR_BREAKDOWN_CATEGORIES) {
   const totals = {};
 
-  for (const cat of EXPENSE_CATEGORIES) {
+  for (const cat of categories) {
     const spent = sumBy(expenseList, (e) => e.category === cat && e.type === 'expense');
     const rev = sumBy(expenseList, (e) => e.category === cat && e.type === 'reversal');
     totals[cat] = roundMoney(spent - rev);
   }
 
   const grand = roundMoney(
-    EXPENSE_CATEGORIES.reduce((sum, cat) => sum + totals[cat], 0),
+    categories.reduce((sum, cat) => sum + totals[cat], 0),
   );
 
   return { totals, grand };
 }
 
-/** Spending by budget category for a calendar year (expenses minus refunds). */
+/** Spending and goal transfers by bucket for a calendar year (new bucket names only). */
 export function calcYearCategoryTotals(expenses, year) {
   return categoryTotalsFromExpenses(filterYearExpenses(expenses, year));
 }
 
-/** Spending by budget category for one month (expenses minus refunds). */
+/** Spending and goal transfers by bucket for one month (new bucket names only). */
 export function calcMonthCategoryTotals(expenses, monthIndex, year) {
   return categoryTotalsFromExpenses(filterMonthExpenses(expenses, monthIndex, year));
 }
@@ -82,4 +85,3 @@ export function calcYearHighlights(monthSummaries) {
     heaviest: { monthIndex: heaviest.monthIndex, totalSpent: heaviest.totalSpent },
   };
 }
-

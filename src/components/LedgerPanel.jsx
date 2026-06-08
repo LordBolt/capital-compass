@@ -1,6 +1,6 @@
 import { MoreVertical, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
-import { CAT_COLORS, INCOME_COLORS } from '../constants';
+import { categoryColor, INCOME_COLORS } from '../constants';
 import { fmt } from '../utils';
 import LedgerToolbar from './LedgerToolbar';
 
@@ -113,7 +113,7 @@ export default function LedgerPanel({
                     ? 'var(--color-success)'
                     : isIncome
                       ? INCOME_COLORS[item.category] || 'var(--color-success)'
-                      : CAT_COLORS[item.category] || 'var(--color-accent)';
+                      : categoryColor(item.category);
 
                   return (
                     <button

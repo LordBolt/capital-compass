@@ -56,7 +56,7 @@ export function useVault(user) {
   }, [uid]);
 
   useEffect(() => {
-    if (!user || !db) {
+    if (!uid || !db) {
       setExpenses([]);
       setMonthlyConfigs({});
       setIsLoading(false);
@@ -93,8 +93,8 @@ export function useVault(user) {
       markConfigsReady();
     }, getInitialLoadTimeoutMs());
 
-    const expensesRef = collection(db, 'users', user.uid, 'expenses');
-    const configsRef = collection(db, 'users', user.uid, 'monthlyConfigs');
+    const expensesRef = collection(db, 'users', uid, 'expenses');
+    const configsRef = collection(db, 'users', uid, 'monthlyConfigs');
 
     if (isOfflineForSync()) {
       Promise.all([
@@ -160,7 +160,7 @@ export function useVault(user) {
       unsubExpenses();
       unsubConfigs();
     };
-  }, [user, markSynced]);
+  }, [uid, markSynced]);
 
   const queueWrite = useCallback(
     (op) => {

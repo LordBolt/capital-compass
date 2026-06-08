@@ -46,7 +46,14 @@ export function BackStackProvider({ children }) {
       window.history.pushState({ ccBack: stackRef.current.length }, '');
 
       return () => {
-        stackRef.current = stackRef.current.filter((h) => h !== closeHandler);
+        const idx = stackRef.current.lastIndexOf(closeHandler);
+        if (idx === -1) return;
+        const wasTop = idx === stackRef.current.length - 1;
+        stackRef.current.splice(idx, 1);
+        if (wasTop && window.history.state?.ccBack != null) {
+          suppressPopRef.current = true;
+          window.history.back();
+        }
       };
     },
     [phoneBackEnabled],
