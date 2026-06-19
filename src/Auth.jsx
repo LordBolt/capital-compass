@@ -6,12 +6,10 @@ import {
   signInWithRedirect,
 } from 'firebase/auth';
 import { auth, provider } from './firebase';
-import { isStandaloneDisplay } from './utils/pwaDisplay';
 
 export default function Auth() {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState(null);
-  const showPwaHint = isStandaloneDisplay();
 
   useEffect(() => {
     if (!auth) {
@@ -33,6 +31,14 @@ export default function Auth() {
     });
 
     getRedirectResult(auth)
+      .then((result) => {
+        if (!result?.user && auth.currentUser == null) {
+          const params = new URLSearchParams(window.location.search);
+          if (params.has('apiKey') || params.has('mode')) {
+            setError('Sign-in could not be completed. Please try again.');
+          }
+        }
+      })
       .catch((err) => {
         if (err.code !== 'auth/popup-closed-by-user') {
           console.error(err);
@@ -62,16 +68,13 @@ export default function Auth() {
     setError(null);
     setBusy(true);
     try {
-      if (isStandaloneDisplay()) {
-        await signInWithRedirect(auth, provider);
-        return;
-      }
       try {
         await signInWithPopup(auth, provider);
       } catch (popupErr) {
         if (
           popupErr.code === 'auth/popup-blocked' ||
-          popupErr.code === 'auth/cancelled-popup-request'
+          popupErr.code === 'auth/cancelled-popup-request' ||
+          popupErr.code === 'auth/operation-not-supported-in-this-environment'
         ) {
           await signInWithRedirect(auth, provider);
           return;
@@ -101,13 +104,6 @@ export default function Auth() {
         <p className="text-textMuted text-[15px] leading-relaxed mb-8">
           Monthly spending and budgets, synced to your account.
         </p>
-
-        {showPwaHint && (
-          <p className="mb-4 text-xs text-textMuted w-full leading-relaxed">
-            Installed app? If sign-in loops, open this site in your phone browser, sign in there,
-            then open the installed app again.
-          </p>
-        )}
 
         {error && (
           <p className="mb-4 text-sm text-danger w-full" role="alert">

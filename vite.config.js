@@ -1,8 +1,23 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { FIREBASE_AUTH_HOST } from './src/utils/authDomain.js';
 
 export default defineConfig({
+  server: {
+    proxy: {
+      '/__/auth': {
+        target: `https://${FIREBASE_AUTH_HOST}`,
+        changeOrigin: true,
+        secure: true,
+      },
+      '/__/firebase': {
+        target: `https://${FIREBASE_AUTH_HOST}`,
+        changeOrigin: true,
+        secure: true,
+      },
+    },
+  },
   test: {
     environment: 'node',
     environmentMatchGlobs: [['**/*.ui.test.{js,jsx}', 'jsdom']],
@@ -74,6 +89,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/__\/auth/, /^\/__\/firebase/],
       },
     }),
   ],
