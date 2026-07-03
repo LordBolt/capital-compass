@@ -4,34 +4,34 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Dark: deep charcoal base, deep cyan accent */
+/* Dark: AMOLED black base, deep cyan accent */
 :root,
 .dark {
-  --color-bg-deep: #0f1218;
-  --color-bg-elevated: #161a22;
-  --color-card: #1c212b;
-  --color-card-hover: #242a35;
-  --color-input: #222830;
-  --color-nav: #0f1218;
-  --color-border: #2e3644;
-  --color-separator: #252b36;
+  --color-bg-deep: #000000;
+  --color-bg-elevated: #0a0a0a;
+  --color-card: #111111;
+  --color-card-hover: #1a1a1a;
+  --color-input: #0d0d0d;
+  --color-nav: #000000;
+  --color-border: #222222;
+  --color-separator: #1a1a1a;
   --color-text: #eef1f5;
   --color-text-muted: #9aa3b2;
   --color-text-subtle: #6b7585;
   --color-accent: #3d9599;
   --color-accent-soft: rgba(61, 149, 153, 0.18);
   --color-accent-fg: #ffffff;
-  --color-chart-bar: #4a5568;
+  --color-chart-bar: #333333;
   --color-chart-bar-active: var(--color-accent);
-  --color-fill: #222830;
+  --color-fill: #141414;
   --color-success: #5eead4;
   --color-success-soft: rgba(94, 234, 212, 0.14);
   --color-danger: #ff4d67;
   --color-danger-bg: rgba(255, 77, 103, 0.16);
   --color-danger-soft: rgba(255, 77, 103, 0.12);
   --color-warning: #ffd066;
-  --color-overlay: rgba(6, 8, 12, 0.78);
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px rgba(0, 0, 0, 0.42);
+  --color-overlay: rgba(0, 0, 0, 0.88);
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
 /* Light: warm paper + deep teal */
@@ -79,10 +79,9 @@
 
   html.dark {
     color-scheme: dark;
-    background-color: #0f1218;
+    background-color: #000000;
     background-image:
-      radial-gradient(ellipse 90% 50% at 50% -8%, rgba(61, 149, 153, 0.07), transparent 52%),
-      linear-gradient(180deg, #141820 0%, #0f1218 100%);
+      radial-gradient(ellipse 90% 50% at 50% -8%, rgba(61, 149, 153, 0.06), transparent 52%);
     background-attachment: fixed;
   }
 

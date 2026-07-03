@@ -4,12 +4,12 @@
  */
 
 export const darkColors = {
-  bgDeep: '#0F1218',
-  cardBg: '#1C212B',
-  inputBg: '#222830',
-  navBg: '#0F1218',
-  glassBorder: '#2E3644',
-  navBorder: '#252B36',
+  bgDeep: '#000000',
+  cardBg: '#111111',
+  inputBg: '#0D0D0D',
+  navBg: '#000000',
+  glassBorder: '#222222',
+  navBorder: '#1A1A1A',
   textMain: '#EEF1F5',
   textMuted: '#9AA3B2',
   textSubtle: '#6B7585',
