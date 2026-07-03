@@ -493,7 +493,7 @@ export default function TransactionModal({
             : 'Add spending, income, or a refund for this month'
         }
         size="lg"
-        variant="fullscreen"
+        variant="centered"
       >
         <section className="space-y-5">
           {editingItem && (

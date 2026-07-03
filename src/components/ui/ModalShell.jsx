@@ -59,24 +59,29 @@ export default function ModalShell({
 
   const header = (
     <header
-      className={`shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-glassBorder bg-cardBg ${
-        variant === 'fullscreen' ? 'safe-top' : 'sticky top-0 z-10'
+      className={`shrink-0 px-4 pt-4 pb-3.5 border-b border-glassBorder bg-cardBg ${
+        variant === 'fullscreen' ? 'safe-top' : 'sticky top-0 z-10 rounded-t-2xl'
       }`}
     >
-      <div className="min-w-0 flex-1">
-        <h2 id="modal-title" className="text-lg font-bold text-textMain tracking-tight leading-snug">
+      <div className="flex items-center gap-2 min-h-11">
+        <h2
+          id="modal-title"
+          className="flex-1 min-w-0 text-lg font-bold text-textMain tracking-tight leading-tight"
+        >
           {title}
         </h2>
-        {subtitle && <p className="text-sm text-textMuted mt-0.5 leading-snug">{subtitle}</p>}
+        <button
+          type="button"
+          onClick={handleClose}
+          className="modal-close-btn shrink-0 flex items-center justify-center w-11 h-11 -mr-1.5 rounded-xl text-textMuted hover:text-textMain hover:bg-fill active:bg-fill/60 transition-colors"
+          aria-label="Close"
+        >
+          <X size={22} strokeWidth={2.25} aria-hidden />
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={handleClose}
-        className="flex items-center justify-center w-10 h-10 -mr-1 rounded-xl text-textMuted hover:text-textMain hover:bg-fill transition-colors shrink-0"
-        aria-label="Close"
-      >
-        <X size={22} />
-      </button>
+      {subtitle && (
+        <p className="text-sm text-textMuted mt-1.5 leading-snug pr-1">{subtitle}</p>
+      )}
     </header>
   );
 
@@ -120,9 +125,9 @@ export default function ModalShell({
 
   return (
     <div
-      className={`fixed inset-x-0 z-50 flex px-3 animate-overlay-in sm:px-4 md:inset-0 ${
+      className={`fixed z-50 flex px-3 animate-overlay-in sm:px-4 ${
         keyboardOpen ? 'items-start justify-center' : 'items-center justify-center'
-      }`}
+      } ${vvHeight != null ? 'inset-x-0' : 'inset-0'}`}
       style={{
         backgroundColor: 'var(--color-overlay)',
         paddingTop: keyboardOpen
