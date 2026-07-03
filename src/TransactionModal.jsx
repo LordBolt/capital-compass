@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { BookmarkPlus, Calendar, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   liveFormat,
@@ -230,17 +230,10 @@ export default function TransactionModal({
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [templates, setTemplates] = useState(() => loadEntryTemplates());
-  const dateInputRef = useRef(null);
 
-  const openDatePicker = useCallback(() => {
-    const input = dateInputRef.current;
-    if (!input) return;
-    if (typeof input.showPicker === 'function') {
-      input.showPicker();
-    } else {
-      input.focus();
-    }
-  }, []);
+  const preferAutoFocus =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   const yyyy = selectedYear;
   const mm = String(selectedMonth + 1).padStart(2, '0');
@@ -500,7 +493,7 @@ export default function TransactionModal({
             : 'Add spending, income, or a refund for this month'
         }
         size="lg"
-        variant="centered"
+        variant="fullscreen"
       >
         <section className="space-y-5">
           {editingItem && (
@@ -565,7 +558,7 @@ export default function TransactionModal({
                     onChange={(e) => setAmount(sanitizeAmountInput(e.target.value))}
                     onBlur={(e) => setAmount(formatAmountInput(e.target.value))}
                     className="input-field w-full rounded-xl pl-12 pr-4 text-3xl font-bold text-left"
-                    autoFocus
+                    autoFocus={preferAutoFocus}
                   />
                 </section>
               </section>
@@ -585,28 +578,24 @@ export default function TransactionModal({
                     <ChevronLeft size={20} aria-hidden />
                   </button>
                   <section className="entry-date-slot relative flex-1 min-w-0">
+                    <span
+                      className="entry-date-display input-field w-full h-11 rounded-xl px-3 text-sm font-semibold flex items-center gap-2.5 text-left"
+                      aria-hidden
+                    >
+                      <Calendar size={16} className="shrink-0 text-textMuted" aria-hidden />
+                      <span className="flex-1 tabular-nums text-textMain">
+                        {formatIsoDateDisplay(dateVal)}
+                      </span>
+                    </span>
                     <input
-                      ref={dateInputRef}
                       type="date"
                       value={dateVal}
                       min={minDateStr}
                       max={maxDateStr}
                       onChange={(e) => setDateVal(e.target.value)}
                       className="entry-date-input-native"
-                      tabIndex={-1}
-                      aria-hidden
-                    />
-                    <button
-                      type="button"
-                      onClick={openDatePicker}
-                      className="entry-date-display input-field w-full h-11 rounded-xl px-3 text-sm font-semibold flex items-center gap-2.5 text-left"
                       aria-label={`Transaction date, ${formatIsoDateDisplay(dateVal)}`}
-                    >
-                      <Calendar size={16} className="shrink-0 text-textMuted" aria-hidden />
-                      <span className="flex-1 tabular-nums text-textMain">
-                        {formatIsoDateDisplay(dateVal)}
-                      </span>
-                    </button>
+                    />
                   </section>
                   <button
                     type="button"

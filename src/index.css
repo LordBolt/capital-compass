@@ -310,25 +310,26 @@
   width: 100%;
 }
 
-/* Native input kept for showPicker(); never shown in the UI */
+/* Invisible overlay: receives taps so iOS opens the native date picker */
 .entry-date-input-native {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
   border: 0;
   opacity: 0;
-  pointer-events: none;
+  cursor: pointer;
+  z-index: 1;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .entry-date-display {
   display: flex;
   align-items: center;
-  cursor: pointer;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

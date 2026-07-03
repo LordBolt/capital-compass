@@ -1,5 +1,7 @@
+import { useCallback, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useBackManualClose } from '../../context/BackStackContext';
+import { useVisualViewportInset } from '../../hooks/useVisualViewportInset';
 
 const MODAL_MAX_H =
   'min(85dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2rem))';
@@ -14,8 +16,39 @@ export default function ModalShell({
   variant = 'centered',
 }) {
   const notifyManualClose = useBackManualClose();
+  const scrollRef = useRef(null);
+  const { height: vvHeight, offsetTop: vvOffsetTop, keyboard } = useVisualViewportInset(isOpen);
+  const keyboardOpen = keyboard > 0;
+
+  const handleFocusIn = useCallback((e) => {
+    const target = e.target;
+    if (!(target instanceof HTMLElement)) return;
+    if (!target.matches('input, textarea, select')) return;
+
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        if (typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+      }, 300);
+    });
+  }, []);
 
   if (!isOpen) return null;
+
+  const viewportFrameStyle =
+    vvHeight != null
+      ? {
+          top: `${vvOffsetTop}px`,
+          height: `${vvHeight}px`,
+          bottom: 'auto',
+        }
+      : undefined;
+
+  const scrollPaddingStyle =
+    keyboard > 0
+      ? { paddingBottom: `calc(${keyboard}px + 1.5rem)` }
+      : undefined;
 
   const maxW = size === 'lg' ? 'max-w-lg' : 'max-w-md';
 
@@ -50,7 +83,8 @@ export default function ModalShell({
   if (variant === 'fullscreen') {
     return (
       <div
-        className="fixed inset-0 z-50 flex flex-col bg-bgDeep animate-overlay-in md:items-center md:justify-center md:p-4 md:bg-[var(--color-overlay)]"
+        className="fixed inset-x-0 z-50 flex flex-col bg-bgDeep animate-overlay-in md:inset-0 md:items-center md:justify-center md:p-4 md:bg-[var(--color-overlay)]"
+        style={viewportFrameStyle}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
@@ -71,7 +105,12 @@ export default function ModalShell({
           onClick={(e) => e.stopPropagation()}
         >
           {header}
-          <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-8 safe-bottom [-webkit-overflow-scrolling:touch]">
+          <div
+            ref={scrollRef}
+            className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-8 safe-bottom [-webkit-overflow-scrolling:touch]"
+            style={scrollPaddingStyle}
+            onFocusCapture={handleFocusIn}
+          >
             {children}
           </div>
         </div>
@@ -81,11 +120,18 @@ export default function ModalShell({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-3 animate-overlay-in sm:px-4"
+      className={`fixed inset-x-0 z-50 flex px-3 animate-overlay-in sm:px-4 md:inset-0 ${
+        keyboardOpen ? 'items-start justify-center' : 'items-center justify-center'
+      }`}
       style={{
         backgroundColor: 'var(--color-overlay)',
-        paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0px))',
-        paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))',
+        paddingTop: keyboardOpen
+          ? '0.5rem'
+          : 'max(0.75rem, env(safe-area-inset-top, 0px))',
+        paddingBottom: keyboardOpen
+          ? '0.5rem'
+          : 'max(0.75rem, env(safe-area-inset-bottom, 0px))',
+        ...viewportFrameStyle,
       }}
       role="dialog"
       aria-modal="true"
@@ -98,7 +144,12 @@ export default function ModalShell({
         onClick={(e) => e.stopPropagation()}
       >
         {header}
-        <div className="overflow-y-auto overscroll-contain px-5 pt-4 pb-6 [-webkit-overflow-scrolling:touch]">
+        <div
+          ref={scrollRef}
+          className="overflow-y-auto overscroll-contain px-5 pt-4 pb-6 [-webkit-overflow-scrolling:touch]"
+          style={scrollPaddingStyle}
+          onFocusCapture={handleFocusIn}
+        >
           {children}
         </div>
       </div>
